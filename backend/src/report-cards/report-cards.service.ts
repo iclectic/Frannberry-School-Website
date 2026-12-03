@@ -33,7 +33,7 @@ export class ReportCardsService {
 
     // Aggregate results for this student+term
     const results = await this.prisma.result.findMany({
-      where: { studentId, termId },
+      where: { studentId, termId, releasedAt: { not: null } },
       include: { subject: { select: { name: true, code: true } } },
       orderBy: { subject: { name: 'asc' } },
     });
@@ -137,7 +137,7 @@ export class ReportCardsService {
     await this.assertCanReadCard(userId, role, card);
 
     const results = await this.prisma.result.findMany({
-      where: { studentId: card.studentId, termId: card.termId },
+      where: { studentId: card.studentId, termId: card.termId, releasedAt: { not: null } },
       include: { subject: { select: { name: true, code: true } } },
       orderBy: { subject: { name: 'asc' } },
     });

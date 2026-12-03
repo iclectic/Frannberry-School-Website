@@ -88,7 +88,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **Users** — Profile retrieval, role-specific data
 - **Admin** — User CRUD, class placement by school and key stage, terms, grading scales, invite codes
 - **Assignments** — Create, update, publish, submit, grade
-- **Results** — Record and view academic results per student/class/term
+- **Results** — Scores stay hidden until a teacher or the headteacher of that school releases them. Nursery progress is an observation, not a score (`GET /api/v1/results/family`, `GET /api/v1/results/teaching`).
 - **Messaging** — Contact rules, thread purpose/school/child, unread counts, and the London weekly allowance (`GET /api/v1/messaging/contacts`, `POST /api/v1/messaging/conversations`, `GET /api/v1/messaging/conversations/:id/allowance`)
 - **Announcements** — Scoped announcements (school, class, role-based)
 - **CMS** — Blog posts and gallery image management
@@ -114,7 +114,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **/portal/announcements** — View all announcements
 - **/portal/messages** — Real-time messaging with conversation list
 - **/portal/assignments** — View/manage assignments (Teacher & Student)
-- **/portal/results** — Academic results table
+- **/portal/results** — Released scores for families. Staff see drafts and can release them. Nursery progress is an observation.
 - **/portal/users** — User management with role filtering (Admin only)
 - **/portal/classes** — Class overview with subjects and students (Admin only)
 
