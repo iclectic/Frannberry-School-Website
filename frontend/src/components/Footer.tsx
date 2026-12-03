@@ -23,8 +23,7 @@ export default function Footer() {
           <div>
             <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Contact</h4>
             <ul className="space-y-2 text-sm">
-              <li>123 School Lane, London, EC1A 1BB</li>
-              <li>Tel: 020 7123 4567</li>
+              <li>Lagos, Nigeria</li>
               <li>info@frannberry.school</li>
             </ul>
           </div>

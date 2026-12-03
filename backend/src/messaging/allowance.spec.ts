@@ -3,41 +3,38 @@ import * as assert from 'node:assert/strict';
 import {
   allowanceForSend,
   allowanceScopeForMessage,
-  londonLocalToUtc,
-  londonWeekBounds,
+  schoolLocalToUtc,
+  schoolWeekBounds,
 } from './allowance';
 
-test('a November week in London runs from Monday 00:00 GMT to the next Monday', () => {
-  const week = londonWeekBounds(new Date('2026-11-12T15:00:00.000Z'));
-  assert.equal(week.start.toISOString(), '2026-11-09T00:00:00.000Z');
-  assert.equal(week.end.toISOString(), '2026-11-16T00:00:00.000Z');
+test('a week in Lagos runs from Monday 00:00 West Africa Time to the next Monday', () => {
+  const week = schoolWeekBounds(new Date('2026-11-12T15:00:00.000Z'));
+  assert.equal(week.start.toISOString(), '2026-11-08T23:00:00.000Z');
+  assert.equal(week.end.toISOString(), '2026-11-15T23:00:00.000Z');
 });
 
-test('Monday 00:00 London starts the new week and the previous instant stays in the old one', () => {
-  const monday = londonWeekBounds(new Date('2026-11-09T00:00:00.000Z'));
-  assert.equal(monday.start.toISOString(), '2026-11-09T00:00:00.000Z');
-  const justBefore = londonWeekBounds(new Date('2026-11-08T23:59:59.000Z'));
-  assert.equal(justBefore.start.toISOString(), '2026-11-02T00:00:00.000Z');
-  assert.equal(justBefore.end.toISOString(), '2026-11-09T00:00:00.000Z');
+test('Monday 00:00 Lagos starts the new week and the previous instant stays in the old one', () => {
+  const monday = schoolWeekBounds(new Date('2026-11-08T23:00:00.000Z'));
+  assert.equal(monday.start.toISOString(), '2026-11-08T23:00:00.000Z');
+  const justBefore = schoolWeekBounds(new Date('2026-11-08T22:59:59.000Z'));
+  assert.equal(justBefore.start.toISOString(), '2026-11-01T23:00:00.000Z');
+  assert.equal(justBefore.end.toISOString(), '2026-11-08T23:00:00.000Z');
 });
 
-test('a summer week uses British Summer Time, so Monday 00:00 London is 23:00 UTC', () => {
-  const week = londonWeekBounds(new Date('2026-07-15T12:00:00.000Z'));
+test('West Africa Time stays UTC+1 in July, with no summer clock change', () => {
+  const week = schoolWeekBounds(new Date('2026-07-15T12:00:00.000Z'));
   assert.equal(week.start.toISOString(), '2026-07-12T23:00:00.000Z');
   assert.equal(week.end.toISOString(), '2026-07-19T23:00:00.000Z');
-  assert.equal(londonLocalToUtc(2026, 7, 13).toISOString(), '2026-07-12T23:00:00.000Z');
+  assert.equal(schoolLocalToUtc(2026, 7, 13).toISOString(), '2026-07-12T23:00:00.000Z');
 });
 
-test('the week that contains the spring clock change ends at Monday 00:00 BST', () => {
-  const week = londonWeekBounds(new Date('2026-03-25T12:00:00.000Z'));
-  assert.equal(week.start.toISOString(), '2026-03-23T00:00:00.000Z');
-  assert.equal(week.end.toISOString(), '2026-03-29T23:00:00.000Z');
-});
-
-test('the week that contains the autumn clock change ends at Monday 00:00 GMT', () => {
-  const week = londonWeekBounds(new Date('2026-10-25T12:00:00.000Z'));
-  assert.equal(week.start.toISOString(), '2026-10-18T23:00:00.000Z');
-  assert.equal(week.end.toISOString(), '2026-10-26T00:00:00.000Z');
+test('March and October keep the same UTC+1 offset', () => {
+  const march = schoolWeekBounds(new Date('2026-03-25T12:00:00.000Z'));
+  assert.equal(march.start.toISOString(), '2026-03-22T23:00:00.000Z');
+  assert.equal(march.end.toISOString(), '2026-03-29T23:00:00.000Z');
+  const october = schoolWeekBounds(new Date('2026-10-25T12:00:00.000Z'));
+  assert.equal(october.start.toISOString(), '2026-10-18T23:00:00.000Z');
+  assert.equal(october.end.toISOString(), '2026-10-25T23:00:00.000Z');
 });
 
 test('parents share five teacher messages a week and get one message per head', () => {
@@ -67,7 +64,7 @@ test('teachers, pupils, and heads have no weekly limit', () => {
 });
 
 test('a deleted parent message still counts, and a teacher or head reply does not', () => {
-  const week = londonWeekBounds(new Date('2026-11-12T12:00:00.000Z'));
+  const week = schoolWeekBounds(new Date('2026-11-12T12:00:00.000Z'));
   const inside = new Date('2026-11-12T09:00:00.000Z');
   const outside = new Date('2026-11-02T09:00:00.000Z');
 

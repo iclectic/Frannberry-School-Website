@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConversationPurpose, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { allowanceForSend, londonWeekBounds, LondonWeek } from './allowance';
+import { allowanceForSend, schoolWeekBounds, SchoolWeek, SCHOOL_TIME_ZONE } from './allowance';
 import { contactsFor, GraphChild, GraphUser, resolveThread, RoleName } from './contact-graph';
 import { unreadCount } from './unread';
 
@@ -153,7 +153,7 @@ export class MessagingService {
   }
 
   async getAllowance(userId: string, conversationId: string) {
-    const week = londonWeekBounds(new Date());
+    const week = schoolWeekBounds(new Date());
     const { sender, recipient, conversation } = await this.loadPair(userId, conversationId);
     const used = await this.countParentMessages(
       this.prisma,
@@ -169,7 +169,7 @@ export class MessagingService {
   async sendMessage(userId: string, conversationId: string, content: string) {
     const trimmed = content?.trim();
     if (!trimmed) throw new BadRequestException('Message content is required');
-    const week = londonWeekBounds(new Date());
+    const week = schoolWeekBounds(new Date());
 
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "users" WHERE id = ${userId} FOR UPDATE`;
@@ -183,7 +183,7 @@ export class MessagingService {
       if (!decision.allowed) {
         const who = decision.scope === 'head' ? 'the head of this school' : 'teachers';
         throw new ForbiddenException(
-          `Weekly limit reached. Parents may send ${decision.limit} message${decision.limit === 1 ? '' : 's'} a week to ${who}. Deleting a message does not restore the allowance. The next week starts Monday 00:00 Europe/London.`,
+          `Weekly limit reached. Parents may send ${decision.limit} message${decision.limit === 1 ? '' : 's'} a week to ${who}. Deleting a message does not restore the allowance. The next week starts Monday 00:00 West Africa Time.`,
         );
       }
 
@@ -266,7 +266,7 @@ export class MessagingService {
     senderRole: Role,
     recipientRole: Role,
     schoolId: string,
-    week: LondonWeek,
+    week: SchoolWeek,
   ) {
     if (senderRole !== Role.PARENT) return 0;
     if (recipientRole !== Role.TEACHER && recipientRole !== Role.HEAD) return 0;
@@ -281,13 +281,13 @@ export class MessagingService {
     });
   }
 
-  private presentAllowance(senderRole: Role, recipientRole: Role, used: number, week: LondonWeek) {
+  private presentAllowance(senderRole: Role, recipientRole: Role, used: number, week: SchoolWeek) {
     const decision = allowanceForSend({ senderRole, recipientRole, used });
     return {
       ...decision,
       weekStartsAt: week.start.toISOString(),
       weekEndsAt: week.end.toISOString(),
-      timezone: 'Europe/London',
+      timezone: SCHOOL_TIME_ZONE,
     };
   }
 

@@ -318,7 +318,7 @@ export default function PortalMessagesPage() {
                       )}
                       <p>{msg.content}</p>
                       <time className={`mt-1 block text-xs ${msg.senderId === user?.id ? 'text-brand-200' : 'text-gray-400'}`}>
-                        {new Date(msg.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' })}
+                        {new Date(msg.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })}
                       </time>
                     </div>
                   </div>
@@ -335,14 +335,14 @@ export default function PortalMessagesPage() {
               <div className="mt-3 border-t border-gray-200 pt-3">
                 {allowance?.limited ? (
                   <p className="mb-2 text-xs text-gray-500">
-                    {allowance.remaining} of {allowance.limit} left this week {allowance.scope === 'head' ? 'to this head' : 'for teachers'} (Monday 00:00 Europe/London).
+                    {allowance.remaining} of {allowance.limit} left this week {allowance.scope === 'head' ? 'to this head' : 'for teachers'} (Monday 00:00 West Africa Time).
                   </p>
                 ) : (
                   <p className="mb-2 text-xs text-gray-400">No weekly limit.</p>
                 )}
                 {composerClosed ? (
                   <p className="rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
-                    You have used this week&apos;s messages. The composer opens again on Monday at 00:00 London time. Deleting a message does not restore the allowance.
+                    You have used this week&apos;s messages. The composer opens again on Monday at 00:00 West Africa Time. Deleting a message does not restore the allowance.
                   </p>
                 ) : (
                   <div className="flex gap-2">
