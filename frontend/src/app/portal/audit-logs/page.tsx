@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 
 interface AuditLog {
   id: string;
@@ -31,7 +32,9 @@ const ACTION_COLOURS: Record<string, string> = {
 const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'VIEW', 'EXPORT', 'MFA_ENABLE', 'MFA_DISABLE', 'PASSWORD_CHANGE', 'INVITE_SENT'];
 
 export default function AuditLogsPage() {
+  const { token } = useAuth();
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [chain, setChain] = useState<{ intact: boolean; brokenId: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -40,28 +43,32 @@ export default function AuditLogsPage() {
   const [filterEntity, setFilterEntity] = useState('');
 
   useEffect(() => {
-    fetchLogs();
-  }, [page, filterAction, filterEntity]);
-
-  async function fetchLogs() {
+    if (!token) return;
+    let cancelled = false;
     setLoading(true);
-    const token = localStorage.getItem('token');
     const params = new URLSearchParams();
     params.set('page', String(page));
     params.set('limit', '30');
     if (filterAction) params.set('action', filterAction);
     if (filterEntity) params.set('entity', filterEntity);
-
-    try {
-      const data = await apiFetch(`/admin/audit-logs?${params.toString()}`, { token: token || undefined });
+    Promise.all([
+      apiFetch(`/admin/audit-logs?${params.toString()}`, { token }),
+      apiFetch('/admin/audit-logs/verify', { token }),
+    ]).then(([data, verified]) => {
+      if (cancelled) return;
       setLogs(data.logs);
       setTotalPages(data.totalPages);
       setTotal(data.total);
-    } catch {
+      setChain(verified);
+    }).catch(() => {
+      if (cancelled) return;
       setLogs([]);
-    }
-    setLoading(false);
-  }
+      setChain(null);
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [token, page, filterAction, filterEntity]);
 
   return (
     <div>
@@ -71,6 +78,11 @@ export default function AuditLogsPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{total} total entries</p>
         </div>
       </div>
+      {chain && (
+        <p className={`mb-4 text-sm ${chain.intact ? 'text-green-700' : 'text-red-700'}`}>
+          {chain.intact ? 'The audit chain is intact.' : `The audit chain is broken at ${chain.brokenId}.`}
+        </p>
+      )}
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-4">

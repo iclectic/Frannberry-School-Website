@@ -34,6 +34,12 @@ export class AdminController {
 
   // ── Audit Logs ────────────────────────────────────────────────────────────
 
+  @Get('audit-logs/verify')
+  @ApiOperation({ summary: 'Check that the audit chain has not been altered' })
+  verifyAuditChain() {
+    return this.auditService.verify();
+  }
+
   @Get('audit-logs')
   @ApiOperation({ summary: 'List all audit logs with filtering' })
   async getAuditLogs(

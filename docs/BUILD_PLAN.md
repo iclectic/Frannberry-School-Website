@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–10 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–11 are done.
 
 ## Done
 
@@ -90,3 +90,8 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 - A note is not edited or deleted. A correction is another note.
 - A parent names the adults who may collect their own child. Another parent cannot. The child’s teacher and the headteacher of that school can read the list. The office can read every school. A pupil cannot change it.
 - `GET /api/v1/safeguarding/notes` and `POST /api/v1/safeguarding/notes` hold the notes. `GET /api/v1/collection/permissions` and `POST /api/v1/collection/permissions` hold who may collect a child.
+
+### Step 11. Tamper-evident audit and pupil export
+
+- Each audit row stores the hash of the row before it. Changing a stored row breaks the chain. `GET /api/v1/admin/audit-logs/verify` is for the office admin and says whether the chain is intact.
+- `GET /api/v1/reports/export/pupils` exports every pupil. A nursery child is included, named from the pupil record, and marked as unable to sign in. A user export does not include that child, because a nursery child has no login.
