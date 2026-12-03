@@ -186,6 +186,10 @@ model User {
   staffProfile   StaffProfile?
   headProfile    HeadProfile?
 
+  resultsReleased Result[] @relation("ResultReleasedBy")
+  observationsRecorded Observation[] @relation("ObservationRecordedBy")
+  observationsReleased Observation[] @relation("ObservationReleasedBy")
+
   // Messaging
   sentMessages     Message[]       @relation("SentMessages")
   conversations    ConversationParticipant[]
@@ -308,6 +312,7 @@ model StudentProfile {
 
   // Results
   results        Result[]
+  observations   Observation[]
 
   // Attendance
   attendanceRecords AttendanceRecord[]
@@ -564,12 +569,35 @@ model Result {
   score          Float
   maxScore       Float          @default(100) @map("max_score")
   comment        String?
+  // A saved score stays hidden from the family until someone releases it.
+  releasedAt     DateTime?      @map("released_at")
+  releasedById   String?        @map("released_by_id")
+  releasedBy     User?          @relation("ResultReleasedBy", fields: [releasedById], references: [id], onDelete: SetNull)
   attachments    FileAttachment[]
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
   @@unique([studentId, subjectId, termId, assessmentType])
   @@map("results")
+}
+
+// Nursery progress is an observation, not a score.
+model Observation {
+  id            String         @id @default(uuid())
+  studentId     String         @map("student_id")
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  area          String
+  note          String
+  recordedById  String         @map("recorded_by_id")
+  recordedBy    User           @relation("ObservationRecordedBy", fields: [recordedById], references: [id])
+  releasedAt    DateTime?      @map("released_at")
+  releasedById  String?        @map("released_by_id")
+  releasedBy    User?          @relation("ObservationReleasedBy", fields: [releasedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  @@index([studentId])
+  @@map("observations")
 }
 
 // ─── Assignments ─────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–8 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–9 are done.
 
 ## Done
 
@@ -74,3 +74,12 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 - `GET /api/v1/reports/trust` is only for the office `ADMIN`. It lists Nursery, Primary, and Secondary in one report: pupils, who can sign in, classes and key stages, teachers, attendance, and applications.
 - Nursery pupils are counted and shown as unable to sign in, including a nursery child who has a user id.
 - A headteacher does not receive this report. `GET /api/v1/school/dashboard` stays limited to `HEAD`, so the office account is not a headteacher.
+
+### Step 9. Release results, and nursery observations
+
+- Saving or editing a score does not show it to a parent or pupil. `releasedAt` stays empty until a teacher who recorded it, or the headteacher of that pupil’s school, releases it. Editing a released score clears the release.
+- Parents and pupils see only released progress. `GET /api/v1/results/family` returns one group per child. Nursery children are named from the pupil record.
+- Nursery progress is an observation in an Early Years area, not a score. A score for a nursery pupil is rejected. An observation for Primary or Secondary is rejected.
+- The office can read every school’s progress and cannot release it. Releasing stays with the teacher or that school’s headteacher.
+- A report card includes only released scores.
+- `POST /api/v1/results/:id/release` and `POST /api/v1/results/observations/:id/release` tell the parent, and the pupil when they can sign in.

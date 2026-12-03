@@ -14,7 +14,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ResultsService } from './results.service';
-import { CreateResultDto, UpdateResultDto } from './dto/result.dto';
+import { CreateObservationDto, CreateResultDto, UpdateResultDto } from './dto/result.dto';
 import { Role } from '@prisma/client';
 
 @ApiTags('Results')
@@ -23,6 +23,53 @@ import { Role } from '@prisma/client';
 @Controller('results')
 export class ResultsController {
   constructor(private resultsService: ResultsService) {}
+
+  @Get('family')
+  @Roles(Role.PARENT, Role.STUDENT)
+  @ApiOperation({ summary: 'Released progress for a parent or pupil' })
+  async family(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.resultsService.family(userId, role);
+  }
+
+  @Get('teaching')
+  @Roles(Role.TEACHER, Role.HEAD, Role.ADMIN)
+  @ApiOperation({ summary: 'Progress a teacher, head, or the office can see, including drafts' })
+  async teaching(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.resultsService.teaching(userId, role);
+  }
+
+  @Post('observations')
+  @Roles(Role.TEACHER, Role.HEAD)
+  @ApiOperation({ summary: 'Record a Nursery observation' })
+  async createObservation(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: CreateObservationDto,
+  ) {
+    return this.resultsService.createObservation(userId, role, dto);
+  }
+
+  @Post('observations/:id/release')
+  @Roles(Role.TEACHER, Role.HEAD, Role.ADMIN)
+  @ApiOperation({ summary: 'Release a Nursery observation to the family' })
+  async releaseObservation(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Param('id') id: string,
+  ) {
+    return this.resultsService.releaseObservation(userId, role, id);
+  }
+
+  @Post(':id/release')
+  @Roles(Role.TEACHER, Role.HEAD, Role.ADMIN)
+  @ApiOperation({ summary: 'Release a result to the family' })
+  async release(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Param('id') id: string,
+  ) {
+    return this.resultsService.releaseResult(userId, role, id);
+  }
 
   @Post()
   @Roles(Role.TEACHER)

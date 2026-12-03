@@ -94,6 +94,7 @@ const navByRole: Record<string, { href: string; label: string }[]> = {
     { href: '/portal/announcements', label: 'Announcements' },
     { href: '/portal/attendance', label: 'Attendance' },
     { href: '/portal/timetable', label: 'Timetable' },
+    { href: '/portal/results', label: 'Results' },
     { href: '/portal/report-cards', label: 'Report Cards' },
     { href: '/portal/messages', label: 'Messages' },
     { href: '/portal/settings', label: 'Settings' },

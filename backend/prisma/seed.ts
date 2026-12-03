@@ -23,6 +23,7 @@ async function main() {
   await prisma.conversation.deleteMany();
   await prisma.submission.deleteMany();
   await prisma.assignment.deleteMany();
+  await prisma.observation.deleteMany();
   await prisma.result.deleteMany();
   await prisma.announcement.deleteMany();
   await prisma.classSubjectTeacher.deleteMany();
@@ -415,6 +416,17 @@ async function main() {
 
   console.log('✅ Sample results created');
 
+  await prisma.observation.create({
+    data: {
+      studentId: poppy.id,
+      area: 'Communication and Language',
+      note: 'Poppy asks for a story and joins in with the words she knows.',
+      recordedById: nurseryTeacher.id,
+    },
+  });
+
+  console.log('✅ Nursery observation created');
+
   // ── Sample Assignments ──────────────────────────────────────────────────────
   const assignment1 = await prisma.assignment.create({
     data: {
@@ -733,9 +745,9 @@ async function main() {
     data: [
       { userId: student1.id, type: 'ANNOUNCEMENT', title: 'New Announcement', body: 'Spring Term Parent-Teacher Evening has been scheduled.', link: '/portal/announcements' },
       { userId: student1.id, type: 'ASSIGNMENT', title: 'New Assignment', body: 'Fractions Revision Worksheet has been posted.', link: '/portal/assignments' },
-      { userId: student1.id, type: 'RESULT', title: 'Results Published', body: 'Your Autumn Term results are now available.', link: '/portal/results' },
+      { userId: student1.id, type: 'RESULT', title: 'Results recorded', body: 'Your Autumn Term results have been recorded and have not been released yet.', link: '/portal/results' },
       { userId: parent1.id, type: 'ATTENDANCE', title: 'Absence Notification', body: 'Oliver Smith was marked absent on 4th March 2026.', link: '/portal/attendance' },
-      { userId: parent1.id, type: 'RESULT', title: 'Results Published', body: "Oliver's Autumn Term results are now available.", link: '/portal/results' },
+      { userId: parent1.id, type: 'RESULT', title: 'Results recorded', body: "Oliver's Autumn Term results have been recorded and have not been released yet.", link: '/portal/results' },
       { userId: teacher1.id, type: 'ANNOUNCEMENT', title: 'New Announcement', body: 'Spring Term Parent-Teacher Evening has been scheduled.', link: '/portal/announcements' },
     ],
   });
