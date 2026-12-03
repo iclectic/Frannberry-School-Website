@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 
 interface SearchResults {
+  pupils: { pupilId: string; pupilName: string; admissionNo: string; schoolName: string | null; className: string | null; canSignIn: boolean }[];
   announcements: { id: string; title: string; scope: string; createdAt: string }[];
   blogPosts: { id: string; title: string; slug: string; excerpt?: string; createdAt: string }[];
   users: { id: string; firstName: string; lastName: string; email: string; role: string }[];
@@ -12,28 +14,31 @@ interface SearchResults {
 }
 
 export default function SearchPage() {
+  const { token, user } = useAuth();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [error, setError] = useState('');
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!query.trim() || query.trim().length < 2) return;
     setLoading(true);
     setSearched(true);
-    const token = localStorage.getItem('token');
+    setError('');
     try {
       const data = await apiFetch(`/search?q=${encodeURIComponent(query.trim())}`, { token: token || undefined });
       setResults(data);
-    } catch {
+    } catch (err) {
       setResults(null);
+      setError(err instanceof Error ? err.message : 'Could not search.');
     }
     setLoading(false);
   }
 
   const totalResults = results
-    ? results.announcements.length + results.blogPosts.length + results.users.length + results.conversations.length
+    ? results.pupils.length + results.announcements.length + results.blogPosts.length + results.users.length + results.conversations.length
     : 0;
 
   return (
@@ -43,7 +48,7 @@ export default function SearchPage() {
       <form onSubmit={handleSearch} className="flex gap-2 mb-6">
         <input
           type="text"
-          placeholder="Search announcements, blog posts, users, conversations…"
+          placeholder="Search pupils, announcements, and conversations…"
           className="flex-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-500"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -64,11 +69,36 @@ export default function SearchPage() {
         </div>
       )}
 
+      {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
+
       {!loading && searched && results && (
         <div className="space-y-6">
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {totalResults} result{totalResults !== 1 ? 's' : ''} for &ldquo;{query}&rdquo;
           </p>
+
+          {results.pupils.length > 0 && (
+            <div>
+              <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Pupils</h2>
+              <div className="space-y-2">
+                {results.pupils.map((pupil) => {
+                  const card = (
+                    <>
+                      <h3 className="font-medium text-gray-900 dark:text-gray-100">{pupil.pupilName}</h3>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {pupil.schoolName}{pupil.className ? ` · ${pupil.className}` : ''} · {pupil.admissionNo} · {pupil.canSignIn ? 'Can sign in' : 'Cannot sign in'}
+                      </p>
+                    </>
+                  );
+                  return user?.role === 'PARENT' ? (
+                    <Link key={pupil.pupilId} href={`/portal/children/${pupil.pupilId}`} className="block bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800">{card}</Link>
+                  ) : (
+                    <div key={pupil.pupilId} className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-lg p-4">{card}</div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Announcements */}
           {results.announcements.length > 0 && (
@@ -146,7 +176,7 @@ export default function SearchPage() {
       )}
 
       {!searched && (
-        <p className="text-center text-gray-400 dark:text-gray-500 py-12">Enter at least 2 characters to search across announcements, blog posts, users, and conversations.</p>
+        <p className="text-center text-gray-400 dark:text-gray-500 py-12">Enter at least 2 characters. A nursery pupil can be found by name and cannot sign in.</p>
       )}
     </div>
   );

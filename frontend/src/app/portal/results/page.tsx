@@ -34,6 +34,14 @@ type PupilOption = {
   pupilId: string;
   pupilName: string;
   phase: string | null;
+  classId?: string | null;
+};
+
+type ScoreEntry = {
+  pupils: PupilOption[];
+  subjects: { subjectId: string; name: string; classId: string }[];
+  terms: { id: string; name: string }[];
+  assessmentTypes: string[];
 };
 
 export default function PortalResultsPage() {
@@ -42,6 +50,13 @@ export default function PortalResultsPage() {
   const [items, setItems] = useState<ProgressItem[] | null>(null);
   const [pupils, setPupils] = useState<PupilOption[]>([]);
   const [areas, setAreas] = useState<string[]>([]);
+  const [entry, setEntry] = useState<ScoreEntry | null>(null);
+  const [scorePupilId, setScorePupilId] = useState('');
+  const [subjectId, setSubjectId] = useState('');
+  const [termId, setTermId] = useState('');
+  const [assessmentType, setAssessmentType] = useState('TEST');
+  const [score, setScore] = useState('');
+  const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -57,10 +72,11 @@ export default function PortalResultsPage() {
     setError('');
     try {
       if (staff) {
-        const data = await apiFetch<{ items: ProgressItem[]; pupils: PupilOption[]; areas: string[] }>('/results/teaching', { token });
+        const data = await apiFetch<{ items: ProgressItem[]; pupils: PupilOption[]; areas: string[]; entry: ScoreEntry | null }>('/results/teaching', { token });
         setItems(data.items ?? []);
         setPupils(data.pupils ?? []);
         setAreas(data.areas ?? []);
+        setEntry(data.entry ?? null);
         setGroups(null);
       } else {
         const data = await apiFetch<{ groups: FamilyGroup[] }>('/results/family', { token });
@@ -116,6 +132,36 @@ export default function PortalResultsPage() {
   }
 
   const nurseryPupils = pupils.filter((pupil) => pupil.phase === 'NURSERY');
+  const scoreClassId = entry?.pupils.find((pupil) => pupil.pupilId === scorePupilId)?.classId;
+  const scoreSubjects = (entry?.subjects ?? []).filter((subject) => !scoreClassId || subject.classId === scoreClassId);
+
+  async function recordScore(event: React.FormEvent) {
+    event.preventDefault();
+    if (!token) return;
+    setBusyId('score');
+    setError('');
+    try {
+      await apiFetch('/results', {
+        token,
+        method: 'POST',
+        body: JSON.stringify({
+          studentId: scorePupilId,
+          subjectId,
+          termId,
+          assessmentType,
+          score: Number(score),
+          comment: comment || undefined,
+        }),
+      });
+      setScore('');
+      setComment('');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the score.');
+    } finally {
+      setBusyId('');
+    }
+  }
 
   return (
     <div className="min-w-0">
@@ -127,6 +173,56 @@ export default function PortalResultsPage() {
       </p>
 
       {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
+
+      {user?.role === 'TEACHER' && entry && (
+        <form onSubmit={recordScore} className="mb-6 max-w-xl space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+          <h2 className="text-sm font-semibold text-gray-900">Enter a score</h2>
+          <label className="block text-sm text-gray-700">
+            Pupil
+            <select className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" value={scorePupilId} onChange={(event) => { setScorePupilId(event.target.value); setSubjectId(''); }} required>
+              <option value="">Choose a pupil</option>
+              {entry.pupils.map((pupil) => (
+                <option key={pupil.pupilId} value={pupil.pupilId}>{pupil.pupilName}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Subject
+            <select className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" value={subjectId} onChange={(event) => setSubjectId(event.target.value)} required>
+              <option value="">Choose a subject</option>
+              {scoreSubjects.map((subject) => (
+                <option key={`${subject.classId}-${subject.subjectId}`} value={subject.subjectId}>{subject.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Term
+            <select className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" value={termId} onChange={(event) => setTermId(event.target.value)} required>
+              <option value="">Choose a term</option>
+              {entry.terms.map((term) => (
+                <option key={term.id} value={term.id}>{term.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Assessment
+            <select className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" value={assessmentType} onChange={(event) => setAssessmentType(event.target.value)}>
+              {entry.assessmentTypes.map((type) => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Score
+            <input className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" type="number" min={0} max={100} value={score} onChange={(event) => setScore(event.target.value)} required />
+          </label>
+          <label className="block text-sm text-gray-700">
+            Comment
+            <textarea className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" rows={2} value={comment} onChange={(event) => setComment(event.target.value)} />
+          </label>
+          <button type="submit" disabled={busyId === 'score'} className="rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">Save score</button>
+        </form>
+      )}
 
       {staff && user?.role !== 'ADMIN' && nurseryPupils.length > 0 && (
         <form onSubmit={recordObservation} className="mb-6 max-w-xl space-y-3 rounded-xl border border-gray-200 bg-white p-4">

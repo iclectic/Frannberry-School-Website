@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–11 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–12 are done.
 
 ## Done
 
@@ -95,3 +95,10 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 
 - Each audit row stores the hash of the row before it. Changing a stored row breaks the chain. `GET /api/v1/admin/audit-logs/verify` is for the office admin and says whether the chain is intact.
 - `GET /api/v1/reports/export/pupils` exports every pupil. A nursery child is included, named from the pupil record, and marked as unable to sign in. A user export does not include that child, because a nursery child has no login.
+
+### Step 12. Find a pupil, and enter a score
+
+- `GET /api/v1/search?q=` requires a signed-in user. A pupil is found from the pupil record, so a nursery child with no login can be found by name.
+- The office finds every pupil. A headteacher finds their school. A teacher finds their classes. A parent finds their own children. A pupil finds only themselves. Other staff do not receive pupils.
+- A nursery match is marked as unable to sign in. Announcements in the results stay inside the same school and key stage. Conversations are only the searcher’s own threads.
+- A teacher can enter a score from the results page. Saving it does not release it. Nursery pupils are not offered a score.

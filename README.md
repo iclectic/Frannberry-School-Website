@@ -96,6 +96,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **File Storage** — Upload to MinIO with Prisma attachment records
 - **Audit** — Each audit row is chained to the hash before it. `GET /api/v1/admin/audit-logs/verify` tells the office whether the chain is intact.
 - **Pupil export** — `GET /api/v1/reports/export/pupils` includes nursery children who cannot sign in.
+- **Search** — `GET /api/v1/search?q=` finds a pupil from the pupil record, including a nursery child who cannot sign in, and only inside the viewer’s school or children.
 
 ## Frontend Pages
 
