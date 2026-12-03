@@ -12,7 +12,7 @@ function formatDate(value: string | null) {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'Europe/London',
+    timeZone: 'Africa/Lagos',
   });
 }
 

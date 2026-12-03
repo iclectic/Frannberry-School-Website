@@ -1,3 +1,5 @@
+'use client';
+
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 
@@ -23,11 +25,7 @@ export default function ContactPage() {
                 <div className="mt-8 space-y-6">
                   <div>
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Address</h3>
-                    <p className="mt-2 text-gray-700">123 School Lane<br />London, EC1A 1BB<br />United Kingdom</p>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Telephone</h3>
-                    <p className="mt-2 text-gray-700">020 7123 4567</p>
+                    <p className="mt-2 text-gray-700">Lagos<br />Nigeria</p>
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Email</h3>

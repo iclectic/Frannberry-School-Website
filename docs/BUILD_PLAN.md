@@ -30,7 +30,7 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 ### Step 3. Parent weekly allowance
 
 - A parent may send 5 messages a week to teachers, shared across every teacher thread, and 1 message a week to the head of each school a child attends.
-- The week runs from Monday 00:00 Europe/London to the next Monday 00:00.
+- The week runs from Monday 00:00 Africa/Lagos (West Africa Time) to the next Monday 00:00. Nigeria does not change the clocks.
 - The count and the insert happen in one database transaction. A send past the limit is refused and is not stored.
 - Deleting a message does not restore the allowance. A teacher or head reply does not count.
 - Teachers, pupils, and heads have no weekly limit.

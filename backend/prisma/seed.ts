@@ -258,7 +258,7 @@ async function main() {
   });
 
   const parentProfile1 = await prisma.parentProfile.create({
-    data: { userId: parent1.id, occupation: 'Software Engineer', address: '14 Elm Street, London' },
+    data: { userId: parent1.id, occupation: 'Software Engineer', address: 'Lagos, Nigeria' },
   });
 
   const parentProfile2 = await prisma.parentProfile.create({

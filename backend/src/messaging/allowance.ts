@@ -1,8 +1,8 @@
 export const TEACHER_WEEKLY_LIMIT = 5;
 export const HEAD_WEEKLY_LIMIT = 1;
-export const LONDON_TIME_ZONE = 'Europe/London';
+export const SCHOOL_TIME_ZONE = 'Africa/Lagos';
 
-export interface LondonWeek {
+export interface SchoolWeek {
   start: Date;
   end: Date;
 }
@@ -18,7 +18,7 @@ export interface AllowanceDecision {
   allowed: boolean;
 }
 
-interface LondonParts {
+interface ZoneParts {
   year: number;
   month: number;
   day: number;
@@ -38,9 +38,9 @@ const MONDAY_INDEX: Record<string, number> = {
   Sun: 6,
 };
 
-function londonParts(date: Date): LondonParts {
+function zoneParts(date: Date): ZoneParts {
   const formatter = new Intl.DateTimeFormat('en-GB', {
-    timeZone: LONDON_TIME_ZONE,
+    timeZone: SCHOOL_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -62,27 +62,27 @@ function londonParts(date: Date): LondonParts {
   };
 }
 
-/** Convert a Europe/London civil time to a UTC instant. */
-export function londonLocalToUtc(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): Date {
+/** Convert an Africa/Lagos civil time to a UTC instant. West Africa Time is UTC+1 all year. */
+export function schoolLocalToUtc(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): Date {
   const guess = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-  const parts = londonParts(guess);
+  const parts = zoneParts(guess);
   const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
   return new Date(guess.getTime() - (asUtc - guess.getTime()));
 }
 
 /**
- * The messaging week runs from Monday 00:00 Europe/London inclusive
- * to the next Monday 00:00 Europe/London exclusive.
+ * The messaging week runs from Monday 00:00 Africa/Lagos inclusive
+ * to the next Monday 00:00 Africa/Lagos exclusive.
  */
-export function londonWeekBounds(now: Date): LondonWeek {
-  const parts = londonParts(now);
+export function schoolWeekBounds(now: Date): SchoolWeek {
+  const parts = zoneParts(now);
   const daysSinceMonday = MONDAY_INDEX[parts.weekday] ?? 0;
   const today = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
   today.setUTCDate(today.getUTCDate() - daysSinceMonday);
-  const start = londonLocalToUtc(today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate());
+  const start = schoolLocalToUtc(today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate());
   const next = new Date(today.getTime());
   next.setUTCDate(next.getUTCDate() + 7);
-  const end = londonLocalToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+  const end = schoolLocalToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
   return { start, end };
 }
 
@@ -128,10 +128,10 @@ export interface AllowanceMessage {
 }
 
 /**
- * A parent message to a teacher or head counts for the London week even after it is deleted.
+ * A parent message to a teacher or head counts for the Lagos week even after it is deleted.
  * A reply from a teacher or head does not count.
  */
-export function allowanceScopeForMessage(message: AllowanceMessage, week: LondonWeek): 'teachers' | 'head' | null {
+export function allowanceScopeForMessage(message: AllowanceMessage, week: SchoolWeek): 'teachers' | 'head' | null {
   if (message.senderRole !== 'PARENT') return null;
   if (message.recipientRole !== 'TEACHER' && message.recipientRole !== 'HEAD') return null;
   if (message.createdAt.getTime() < week.start.getTime() || message.createdAt.getTime() >= week.end.getTime()) {
