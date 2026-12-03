@@ -181,21 +181,23 @@ export class ResultsService {
     let results;
     let observations;
     let pupils;
+    let scoreAssignments: { subjectId: string; classId: string; subject: { name: string } }[] = [];
     if (role === Role.ADMIN) {
       results = await this.prisma.result.findMany({ include: { subject: true, term: true, student: pupilInclude }, orderBy: { createdAt: 'desc' } });
       observations = await this.prisma.observation.findMany({ include: { student: pupilInclude }, orderBy: { createdAt: 'desc' } });
       pupils = await this.prisma.studentProfile.findMany(pupilInclude);
     } else if (role === Role.HEAD) {
       const head = await this.prisma.headProfile.findUnique({ where: { userId } });
-      if (!head) return { items: [], pupils: [], areas: EYFS_AREAS };
+      if (!head) return { items: [], pupils: [], areas: EYFS_AREAS, entry: null };
       const where = { OR: [{ schoolId: head.schoolId }, { class: { schoolId: head.schoolId } }] };
       results = await this.prisma.result.findMany({ where: { student: where }, include: { subject: true, term: true, student: pupilInclude }, orderBy: { createdAt: 'desc' } });
       observations = await this.prisma.observation.findMany({ where: { student: where }, include: { student: pupilInclude }, orderBy: { createdAt: 'desc' } });
       pupils = await this.prisma.studentProfile.findMany({ where, ...pupilInclude });
     } else {
       const teacher = await this.prisma.teacherProfile.findUnique({ where: { userId } });
-      if (!teacher) return { items: [], pupils: [], areas: EYFS_AREAS };
-      const assignments = await this.prisma.classSubjectTeacher.findMany({ where: { teacherId: teacher.id }, select: { classId: true } });
+      if (!teacher) return { items: [], pupils: [], areas: EYFS_AREAS, entry: null };
+      const assignments = await this.prisma.classSubjectTeacher.findMany({ where: { teacherId: teacher.id }, include: { subject: true } });
+      scoreAssignments = assignments;
       const classIds = assignments.map((assignment) => assignment.classId);
       results = await this.prisma.result.findMany({ where: { teacherId: teacher.id }, include: { subject: true, term: true, student: pupilInclude }, orderBy: { createdAt: 'desc' } });
       observations = await this.prisma.observation.findMany({ where: { recordedById: userId }, include: { student: pupilInclude }, orderBy: { createdAt: 'desc' } });
@@ -205,10 +207,20 @@ export class ResultsService {
       ...results.map((result) => this.presentResult(result, this.pupilLabel(result.student))),
       ...observations.map((observation) => this.presentObservation(observation, this.pupilLabel(observation.student))),
     ];
+    const labelled = pupils.map((pupil) => ({ ...this.pupilLabel(pupil), pupilId: pupil.id, classId: pupil.classId }));
+    const terms = role === Role.TEACHER
+      ? await this.prisma.term.findMany({ orderBy: { startDate: 'asc' }, select: { id: true, name: true } })
+      : [];
     return {
       items,
-      pupils: pupils.map((pupil) => ({ ...this.pupilLabel(pupil), pupilId: pupil.id })),
+      pupils: labelled,
       areas: EYFS_AREAS,
+      entry: role === Role.TEACHER ? {
+        pupils: labelled.filter((pupil) => pupil.phase !== 'NURSERY'),
+        subjects: scoreAssignments.map((assignment) => ({ subjectId: assignment.subjectId, name: assignment.subject.name, classId: assignment.classId })),
+        terms,
+        assessmentTypes: ['EXAM', 'TEST', 'QUIZ', 'COURSEWORK', 'PROJECT'],
+      } : null,
     };
   }
 
