@@ -29,6 +29,7 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { SchoolModule } from './school/school.module';
 import { TeachingModule } from './teaching/teaching.module';
 import { AdmissionsModule } from './admissions/admissions.module';
+import { CareModule } from './care/care.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { AdmissionsModule } from './admissions/admissions.module';
     SchoolModule,
     TeachingModule,
     AdmissionsModule,
+    CareModule,
   ],
   providers: [
     {
