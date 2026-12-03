@@ -94,7 +94,8 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **Announcements** — Scoped announcements (school, class, role-based)
 - **CMS** — Blog posts and gallery image management
 - **File Storage** — Upload to MinIO with Prisma attachment records
-- **Audit** — Tamper-evident audit trail for sensitive actions
+- **Audit** — Each audit row is chained to the hash before it. `GET /api/v1/admin/audit-logs/verify` tells the office whether the chain is intact.
+- **Pupil export** — `GET /api/v1/reports/export/pupils` includes nursery children who cannot sign in.
 
 ## Frontend Pages
 

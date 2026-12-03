@@ -87,6 +87,9 @@ export default function ReportsPage() {
         <button onClick={() => downloadCsv('attendance', 'attendance-export.csv')} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
           Export Attendance CSV
         </button>
+        <button onClick={() => downloadCsv('pupils', 'pupils-export.csv')} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
+          Export Pupils CSV
+        </button>
       </div>
 
       {/* Enrollment Report */}

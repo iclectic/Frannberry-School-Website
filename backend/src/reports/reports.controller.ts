@@ -10,6 +10,8 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ReportsService } from './reports.service';
+import { AuditService } from '../audit/audit.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Role } from '@prisma/client';
 import { Response } from 'express';
 
@@ -19,7 +21,10 @@ import { Response } from 'express';
 @Roles(Role.ADMIN)
 @Controller('reports')
 export class ReportsController {
-  constructor(private reportsService: ReportsService) {}
+  constructor(
+    private reportsService: ReportsService,
+    private audit: AuditService,
+  ) {}
 
   @Get('trust')
   @ApiOperation({ summary: 'Office report across Nursery, Primary, and Secondary' })
@@ -64,6 +69,21 @@ export class ReportsController {
     const csv = await this.reportsService.exportUsersCsv(role);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename=users-export.csv');
+    res.send(csv);
+  }
+
+  @Get('export/pupils')
+  @ApiOperation({ summary: 'Export every pupil, including nursery children who cannot sign in' })
+  async exportPupils(@CurrentUser('id') userId: string, @Res() res: Response) {
+    const csv = await this.reportsService.exportPupilsCsv();
+    await this.audit.log({
+      userId,
+      action: 'EXPORT',
+      entity: 'Pupil',
+      details: 'Exported pupils, including nursery children who cannot sign in.',
+    });
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=pupils-export.csv');
     res.send(csv);
   }
 

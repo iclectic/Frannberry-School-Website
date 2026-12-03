@@ -1075,9 +1075,11 @@ model AuditLog {
   action     AuditAction
   entity     String
   entityId   String?     @map("entity_id")
-  details    String?
-  ipAddress  String?     @map("ip_address")
-  createdAt  DateTime    @default(now()) @map("created_at")
+  details      String?
+  ipAddress    String?     @map("ip_address")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  previousHash String?     @map("previous_hash")
+  chainHash    String?     @map("chain_hash")
 
   @@index([userId, createdAt])
   @@index([entity, entityId])

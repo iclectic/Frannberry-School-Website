@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { pupilName } from '../common/pupil-name';
 import { shapeTrustReport } from './trust-report';
+import { pupilsCsv } from './pupils-export';
 
 @Injectable()
 export class ReportsService {
@@ -196,5 +197,29 @@ export class ReportsService {
     );
 
     return [header, ...rows].join('\n');
+  }
+
+  async exportPupilsCsv() {
+    const pupils = await this.prisma.studentProfile.findMany({
+      include: {
+        user: { select: { email: true, firstName: true, lastName: true } },
+        school: true,
+        class: { include: { school: true } },
+      },
+    });
+    return pupilsCsv(pupils.map((pupil) => {
+      const name = pupilName(pupil);
+      const phase = pupil.class?.school?.phase ?? pupil.school?.phase ?? null;
+      return {
+        firstName: name.firstName,
+        lastName: name.lastName,
+        admissionNo: pupil.admissionNo,
+        phase,
+        schoolName: pupil.class?.school?.name ?? pupil.school?.name ?? '',
+        className: pupil.class?.name ?? '',
+        hasLogin: Boolean(pupil.userId),
+        email: name.email,
+      };
+    }));
   }
 }
