@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–9 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–10 are done.
 
 ## Done
 
@@ -83,3 +83,10 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 - The office can read every school’s progress and cannot release it. Releasing stays with the teacher or that school’s headteacher.
 - A report card includes only released scores.
 - `POST /api/v1/results/:id/release` and `POST /api/v1/results/observations/:id/release` tell the parent, and the pupil when they can sign in.
+
+### Step 10. Safeguarding notes and collection permission
+
+- A safeguarding note is about one pupil. The family never sees it. A teacher sees only the notes they wrote for a class they teach. The headteacher of that school sees every note in the school. The office can read every school and does not write notes.
+- A note is not edited or deleted. A correction is another note.
+- A parent names the adults who may collect their own child. Another parent cannot. The child’s teacher and the headteacher of that school can read the list. The office can read every school. A pupil cannot change it.
+- `GET /api/v1/safeguarding/notes` and `POST /api/v1/safeguarding/notes` hold the notes. `GET /api/v1/collection/permissions` and `POST /api/v1/collection/permissions` hold who may collect a child.

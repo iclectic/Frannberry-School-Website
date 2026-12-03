@@ -189,6 +189,8 @@ model User {
   resultsReleased Result[] @relation("ResultReleasedBy")
   observationsRecorded Observation[] @relation("ObservationRecordedBy")
   observationsReleased Observation[] @relation("ObservationReleasedBy")
+  safeguardingNotes SafeguardingNote[] @relation("SafeguardingRecordedBy")
+  collectionPermissions CollectionPermission[] @relation("CollectionAddedBy")
 
   // Messaging
   sentMessages     Message[]       @relation("SentMessages")
@@ -313,6 +315,8 @@ model StudentProfile {
   // Results
   results        Result[]
   observations   Observation[]
+  safeguardingNotes SafeguardingNote[]
+  collectionPermissions CollectionPermission[]
 
   // Attendance
   attendanceRecords AttendanceRecord[]
@@ -598,6 +602,36 @@ model Observation {
 
   @@index([studentId])
   @@map("observations")
+}
+
+// A safeguarding note stays with the school. Families do not see it.
+model SafeguardingNote {
+  id           String         @id @default(uuid())
+  studentId    String         @map("student_id")
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  body         String
+  recordedById String         @map("recorded_by_id")
+  recordedBy   User           @relation("SafeguardingRecordedBy", fields: [recordedById], references: [id])
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  @@index([studentId])
+  @@map("safeguarding_notes")
+}
+
+// Adults a parent has named to collect a child.
+model CollectionPermission {
+  id           String         @id @default(uuid())
+  studentId    String         @map("student_id")
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  adultName    String         @map("adult_name")
+  relationship String
+  phone        String?
+  addedById    String         @map("added_by_id")
+  addedBy      User           @relation("CollectionAddedBy", fields: [addedById], references: [id])
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  @@index([studentId])
+  @@map("collection_permissions")
 }
 
 // ─── Assignments ─────────────────────────────────────────────────────────────

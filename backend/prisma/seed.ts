@@ -23,6 +23,8 @@ async function main() {
   await prisma.conversation.deleteMany();
   await prisma.submission.deleteMany();
   await prisma.assignment.deleteMany();
+  await prisma.collectionPermission.deleteMany();
+  await prisma.safeguardingNote.deleteMany();
   await prisma.observation.deleteMany();
   await prisma.result.deleteMany();
   await prisma.announcement.deleteMany();
@@ -426,6 +428,24 @@ async function main() {
   });
 
   console.log('✅ Nursery observation created');
+
+  await prisma.safeguardingNote.create({
+    data: {
+      studentId: poppy.id,
+      body: 'Poppy was upset at the end of the session and settled after a story with Anna.',
+      recordedById: nurseryTeacher.id,
+    },
+  });
+  await prisma.collectionPermission.create({
+    data: {
+      studentId: poppy.id,
+      adultName: 'Margaret Smith',
+      relationship: 'Grandmother',
+      phone: '07700 900123',
+      addedById: parent1.id,
+    },
+  });
+  console.log('✅ Safeguarding note and collection permission created');
 
   // ── Sample Assignments ──────────────────────────────────────────────────────
   const assignment1 = await prisma.assignment.create({

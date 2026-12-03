@@ -89,6 +89,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **Admin** — User CRUD, class placement by school and key stage, terms, grading scales, invite codes
 - **Assignments** — Create, update, publish, submit, grade
 - **Results** — Scores stay hidden until a teacher or the headteacher of that school releases them. Nursery progress is an observation, not a score (`GET /api/v1/results/family`, `GET /api/v1/results/teaching`).
+- **Safeguarding and collection** — Notes stay with the school and are not shown to families. A parent names who may collect their child (`GET /api/v1/safeguarding/notes`, `GET /api/v1/collection/permissions`).
 - **Messaging** — Contact rules, thread purpose/school/child, unread counts, and the London weekly allowance (`GET /api/v1/messaging/contacts`, `POST /api/v1/messaging/conversations`, `GET /api/v1/messaging/conversations/:id/allowance`)
 - **Announcements** — Scoped announcements (school, class, role-based)
 - **CMS** — Blog posts and gallery image management
@@ -115,6 +116,8 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **/portal/messages** — Real-time messaging with conversation list
 - **/portal/assignments** — View/manage assignments (Teacher & Student)
 - **/portal/results** — Released scores for families. Staff see drafts and can release them. Nursery progress is an observation.
+- **/portal/safeguarding** — School notes. Families do not see this page.
+- **/portal/collection** — Adults a parent has named to collect a child. The child’s school can read the list.
 - **/portal/users** — User management with role filtering (Admin only)
 - **/portal/classes** — Class overview with subjects and students (Admin only)
 
