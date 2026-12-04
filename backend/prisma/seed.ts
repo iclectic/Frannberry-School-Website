@@ -1,5 +1,6 @@
 import { PrismaClient, Role, AssessmentType, AnnouncementScope, DayOfWeek, AttendanceStatus, EventType, KeyStage, SchoolPhase, ConversationPurpose } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { TERM_FEE_NAIRA, YEAR7_SCIENCE_FEE_NAIRA } from '../src/fees/bill';
 
 const prisma = new PrismaClient();
 const SALT_ROUNDS = 12;
@@ -836,69 +837,102 @@ async function main() {
   console.log('✅ School events created');
 
   // ── Fee Templates & Invoices ───────────────────────────────────────────────
-  const tuitionFee = await prisma.feeTemplate.create({
+  const nurseryFee = await prisma.feeTemplate.create({
     data: {
-      name: 'Spring Term Tuition',
-      description: 'Tuition fee for Spring Term 2026',
-      amount: 2500.00,
+      name: 'Nursery term fee',
+      description: 'Term fee for Nursery',
+      amount: TERM_FEE_NAIRA.NURSERY,
+      schoolId: nursery.id,
       termId: term2.id,
       dueDate: new Date('2026-01-15'),
     },
   });
-
-  const labFee = await prisma.feeTemplate.create({
+  const primaryFee = await prisma.feeTemplate.create({
     data: {
-      name: 'Science Lab Fee',
-      description: 'Laboratory equipment and materials fee',
-      amount: 150.00,
+      name: 'Primary term fee',
+      description: 'Term fee for Primary',
+      amount: TERM_FEE_NAIRA.PRIMARY,
+      schoolId: primary.id,
+      termId: term2.id,
+      dueDate: new Date('2026-01-15'),
+    },
+  });
+  const secondaryFee = await prisma.feeTemplate.create({
+    data: {
+      name: 'Secondary term fee',
+      description: 'Term fee for Secondary',
+      amount: TERM_FEE_NAIRA.SECONDARY,
+      schoolId: secondary.id,
+      termId: term2.id,
+      dueDate: new Date('2026-01-15'),
+    },
+  });
+  const scienceFee = await prisma.feeTemplate.create({
+    data: {
+      name: 'Year 7 science materials',
+      description: 'Science materials for Year 7A',
+      amount: YEAR7_SCIENCE_FEE_NAIRA,
+      schoolId: secondary.id,
       termId: term2.id,
       classId: class7A.id,
       dueDate: new Date('2026-02-01'),
     },
   });
 
-  // Create invoices for students
-  let invCounter = 1000;
-  for (const sp of [studentProfile1, studentProfile2]) {
-    invCounter++;
+  await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-2026-N01',
+      studentId: poppy.id,
+      feeTemplateId: nurseryFee.id,
+      amount: TERM_FEE_NAIRA.NURSERY,
+      amountPaid: 0,
+      status: 'UNPAID',
+      dueDate: new Date('2026-01-15'),
+    },
+  });
+  await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-2026-P01',
+      studentId: studentProfileIsla.id,
+      feeTemplateId: primaryFee.id,
+      amount: TERM_FEE_NAIRA.PRIMARY,
+      amountPaid: 100000,
+      status: 'PARTIAL',
+      dueDate: new Date('2026-01-15'),
+    },
+  });
+
+  const secondaryBills = [
+    { pupil: studentProfile1, paid: TERM_FEE_NAIRA.SECONDARY, status: 'PAID' as const, number: 'INV-2026-1001' },
+    { pupil: studentProfile2, paid: 140000, status: 'PARTIAL' as const, number: 'INV-2026-1003' },
+    { pupil: studentProfile3, paid: 0, status: 'UNPAID' as const, number: 'INV-2026-1005' },
+  ];
+  for (const bill of secondaryBills) {
     await prisma.invoice.create({
       data: {
-        invoiceNo: `INV-2026-${invCounter}`,
-        studentId: sp.id,
-        feeTemplateId: tuitionFee.id,
-        amount: 2500.00,
-        amountPaid: sp.id === studentProfile1.id ? 2500.00 : 1000.00,
-        status: sp.id === studentProfile1.id ? 'PAID' : 'PARTIAL',
+        invoiceNo: bill.number,
+        studentId: bill.pupil.id,
+        feeTemplateId: secondaryFee.id,
+        amount: TERM_FEE_NAIRA.SECONDARY,
+        amountPaid: bill.paid,
+        status: bill.status,
         dueDate: new Date('2026-01-15'),
       },
     });
-
-    invCounter++;
+  }
+  for (const pupil of [studentProfile1, studentProfile2]) {
     await prisma.invoice.create({
       data: {
-        invoiceNo: `INV-2026-${invCounter}`,
-        studentId: sp.id,
-        feeTemplateId: labFee.id,
-        amount: 150.00,
+        invoiceNo: pupil.id === studentProfile1.id ? 'INV-2026-1002' : 'INV-2026-1004',
+        studentId: pupil.id,
+        feeTemplateId: scienceFee.id,
+        amount: YEAR7_SCIENCE_FEE_NAIRA,
         amountPaid: 0,
         status: 'UNPAID',
         dueDate: new Date('2026-02-01'),
       },
     });
   }
-
-  invCounter++;
-  await prisma.invoice.create({
-    data: {
-      invoiceNo: `INV-2026-${invCounter}`,
-      studentId: studentProfile3.id,
-      feeTemplateId: tuitionFee.id,
-      amount: 2500.00,
-      amountPaid: 0,
-      status: 'UNPAID',
-      dueDate: new Date('2026-01-15'),
-    },
-  });
 
   console.log('✅ Fee templates and invoices created');
 

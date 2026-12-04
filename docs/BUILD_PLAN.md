@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–12 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–13 are done.
 
 ## Done
 
@@ -102,3 +102,11 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 - The office finds every pupil. A headteacher finds their school. A teacher finds their classes. A parent finds their own children. A pupil finds only themselves. Other staff do not receive pupils.
 - A nursery match is marked as unable to sign in. Announcements in the results stay inside the same school and key stage. Conversations are only the searcher’s own threads.
 - A teacher can enter a score from the results page. Saving it does not release it. Nursery pupils are not offered a score.
+
+### Step 13. School fees in naira
+
+- A fee belongs to one school. Nursery, Primary, and Secondary each have their own term fee. A class fee, such as Year 7 science materials, stays inside that class.
+- Amounts are naira. A class in another school cannot be attached to the fee.
+- Generating invoices bills only pupils in that school, including a nursery child who cannot sign in.
+- A parent sees one group for each child. A headteacher sees only their school. The office sees every school and is the only role that records a payment.
+- A payment past the balance is refused.

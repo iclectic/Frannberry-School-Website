@@ -97,6 +97,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **Audit** — Each audit row is chained to the hash before it. `GET /api/v1/admin/audit-logs/verify` tells the office whether the chain is intact.
 - **Pupil export** — `GET /api/v1/reports/export/pupils` includes nursery children who cannot sign in.
 - **Search** — `GET /api/v1/search?q=` finds a pupil from the pupil record, including a nursery child who cannot sign in, and only inside the viewer’s school or children.
+- **Fees** — A fee belongs to one school and is charged in naira. A parent sees each child, including a nursery child. A headteacher sees their school. The office records payments (`GET /api/v1/fees/my`, `GET /api/v1/fees/invoices`).
 
 ## Frontend Pages
 
@@ -116,6 +117,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **/portal/children** — A parent’s children. A nursery child opens as a pupil record because they cannot sign in.
 - **/portal/announcements** — View all announcements
 - **/portal/messages** — Real-time messaging with conversation list
+- **/portal/fees** — School fees in naira. A parent sees one group per child. The office records a payment.
 - **/portal/assignments** — View/manage assignments (Teacher & Student)
 - **/portal/results** — Released scores for families. Staff see drafts and can release them. Nursery progress is an observation.
 - **/portal/safeguarding** — School notes. Families do not see this page.

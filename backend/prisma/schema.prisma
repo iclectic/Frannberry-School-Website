@@ -394,6 +394,7 @@ model School {
   conversations Conversation[]
   announcements Announcement[]
   admissionApplications AdmissionApplication[]
+  feeTemplates FeeTemplate[]
 
   @@map("schools")
 }
@@ -919,6 +920,8 @@ model FeeTemplate {
   name        String
   description String?
   amount      Float
+  schoolId    String   @map("school_id")
+  school      School   @relation(fields: [schoolId], references: [id])
   termId      String?  @map("term_id")
   term        Term?    @relation(fields: [termId], references: [id])
   classId     String?  @map("class_id")
@@ -928,6 +931,7 @@ model FeeTemplate {
 
   invoices    Invoice[]
 
+  @@index([schoolId])
   @@map("fee_templates")
 }
 
