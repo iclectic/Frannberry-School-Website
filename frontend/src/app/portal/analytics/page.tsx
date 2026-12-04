@@ -2,121 +2,108 @@
 
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 
-interface TrendData {
+interface PupilOption {
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  schoolName: string;
+  phase: string;
+  canSignIn: boolean;
+}
+
+interface Trend {
   termName: string;
   overallAverage: number;
   subjectAverages: Record<string, number>;
 }
 
-interface ComparisonData {
+interface Comparison {
   subject: string;
   myAverage: number;
   classAverage: number;
 }
 
+interface Progress {
+  kind: 'observation' | 'scores';
+  pupil: PupilOption | null;
+  includesUnreleased: boolean;
+  observations?: { area: string; note: string; released: boolean }[];
+  trends?: Trend[];
+  comparison?: Comparison[];
+}
+
 const CHART_COLOURS = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'];
 
 export default function AnalyticsPage() {
-  const [role, setRole] = useState('');
-  const [trends, setTrends] = useState<TrendData[]>([]);
-  const [comparison, setComparison] = useState<ComparisonData[]>([]);
+  const { user, token } = useAuth();
+  const role = user?.role || '';
+  const [pupils, setPupils] = useState<PupilOption[]>([]);
+  const [selected, setSelected] = useState('');
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [loading, setLoading] = useState(true);
-  const [children, setChildren] = useState<any[]>([]);
-  const [selectedChild, setSelectedChild] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const stored = localStorage.getItem('user');
-    if (stored) {
-      const u = JSON.parse(stored);
-      setRole(u.role);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (role === 'PARENT') {
-      fetchChildren();
-    } else if (role === 'STUDENT') {
-      fetchMyData();
-    }
-  }, [role]);
-
-  useEffect(() => {
-    if (selectedChild) fetchChildData(selectedChild);
-  }, [selectedChild]);
-
-  async function fetchChildren() {
-    const token = localStorage.getItem('token');
-    try {
-      const data = await apiFetch('/users/me/children', { token: token || undefined });
-      setChildren(data);
-      if (data.length > 0) setSelectedChild(data[0].id);
-    } catch { setChildren([]); setLoading(false); }
-  }
-
-  async function fetchMyData() {
+    if (!token || !role) return;
+    let cancelled = false;
     setLoading(true);
-    const token = localStorage.getItem('token');
-    try {
-      const [t, c] = await Promise.all([
-        apiFetch('/analytics/my/trends', { token: token || undefined }),
-        apiFetch('/analytics/my/comparison', { token: token || undefined }),
-      ]);
-      setTrends(t);
-      setComparison(c);
-    } catch { setTrends([]); setComparison([]); }
-    setLoading(false);
-  }
+    apiFetch('/analytics/pupils', { token })
+      .then((rows: PupilOption[]) => {
+        if (cancelled) return;
+        setPupils(rows);
+        setSelected(rows[0]?.studentId || '');
+        if (rows.length === 0) setLoading(false);
+      })
+      .catch((err: any) => {
+        if (!cancelled) {
+          setError(err.message || 'Progress could not be loaded.');
+          setLoading(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [token, role]);
 
-  async function fetchChildData(studentProfileId: string) {
+  useEffect(() => {
+    if (!token || !selected) return;
+    let cancelled = false;
     setLoading(true);
-    const token = localStorage.getItem('token');
-    try {
-      const [t, c] = await Promise.all([
-        apiFetch(`/analytics/student/${studentProfileId}/trends`, { token: token || undefined }),
-        apiFetch(`/analytics/student/${studentProfileId}/comparison`, { token: token || undefined }),
-      ]);
-      setTrends(t);
-      setComparison(c);
-    } catch { setTrends([]); setComparison([]); }
-    setLoading(false);
-  }
+    setError('');
+    apiFetch(`/analytics/student/${selected}`, { token })
+      .then((data: Progress) => { if (!cancelled) setProgress(data); })
+      .catch((err: any) => { if (!cancelled) setError(err.message || 'Progress could not be loaded.'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [token, selected]);
 
-  // Build line chart data from trends
-  const allSubjects = Array.from(new Set(trends.flatMap((t) => Object.keys(t.subjectAverages))));
-  const trendChartData = trends.map((t) => ({
-    term: t.termName,
-    Overall: t.overallAverage,
-    ...t.subjectAverages,
+  const trends = progress?.trends ?? [];
+  const comparison = progress?.comparison ?? [];
+  const allSubjects = Array.from(new Set(trends.flatMap((trend) => Object.keys(trend.subjectAverages))));
+  const trendChartData = trends.map((trend) => ({
+    term: trend.termName,
+    Overall: trend.overallAverage,
+    ...trend.subjectAverages,
   }));
 
-  if (!['STUDENT', 'PARENT', 'ADMIN', 'TEACHER'].includes(role)) {
-    return (
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Performance Analytics</h1>
-        <p className="text-gray-500 text-center py-12">Analytics are not available for your role.</p>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Performance Analytics</h1>
+    <div className="min-w-0 max-w-full">
+      <h1 className="mb-2 text-2xl font-bold text-gray-900">Progress</h1>
+      <p className="mb-6 text-sm text-gray-600">
+        A family sees progress after it is released. Nursery progress is an observation, not a score.
+      </p>
+      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-      {role === 'PARENT' && children.length > 0 && (
+      {pupils.length > 1 && (
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Select Child</label>
-          <select
-            className="border rounded-lg px-3 py-2 text-sm"
-            value={selectedChild}
-            onChange={(e) => setSelectedChild(e.target.value)}
-          >
-            {children.map((c: any) => (
-              <option key={c.id} value={c.id}>
-                {c.user?.firstName} {c.user?.lastName}
+          <label htmlFor="pupil" className="mb-1 block text-sm font-medium text-gray-700">Pupil</label>
+          <select id="pupil" className="rounded-lg border px-3 py-2 text-sm" value={selected} onChange={(e) => setSelected(e.target.value)}>
+            {pupils.map((pupil) => (
+              <option key={pupil.studentId} value={pupil.studentId}>
+                {pupil.firstName} {pupil.lastName} · {pupil.schoolName}{pupil.canSignIn ? '' : ' · Cannot sign in'}
               </option>
             ))}
           </select>
@@ -124,18 +111,36 @@ export default function AnalyticsPage() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <div className="flex justify-center py-16"><div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-700 border-t-transparent" /></div>
+      ) : progress?.kind === 'observation' ? (
+        <div className="rounded-xl border bg-white p-6">
+          <h2 className="mb-1 text-lg font-semibold text-gray-900">{progress.pupil?.firstName} {progress.pupil?.lastName}</h2>
+          <p className="mb-4 text-sm text-gray-500">{progress.pupil?.schoolName} · Cannot sign in. Nursery progress is an observation, not a score.</p>
+          {(progress.observations ?? []).length === 0 ? (
+            <p className="py-8 text-center text-gray-500">No released observation yet.</p>
+          ) : (
+            <div className="space-y-4">
+              {progress.observations?.map((item) => (
+                <div key={item.area} className="rounded-lg bg-gray-50 p-4">
+                  <p className="text-sm font-semibold text-gray-800">{item.area}</p>
+                  <p className="mt-1 text-sm text-gray-700">{item.note}</p>
+                  {!item.released && <p className="mt-2 text-xs text-amber-700">Not released to the family.</p>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-8">
-          {/* Grade Trends Over Terms */}
-          <div className="bg-white rounded-xl border p-6">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">Grade Trends Over Terms</h2>
+          {progress?.includesUnreleased && (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">This includes progress the family has not seen yet.</p>
+          )}
+          <div className="min-w-0 max-w-full overflow-hidden rounded-xl border bg-white p-6">
+            <h2 className="mb-4 text-lg font-semibold text-gray-800">Released scores</h2>
             {trendChartData.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No result data available yet.</p>
+              <p className="py-8 text-center text-gray-500">No released progress yet.</p>
             ) : (
-              <ResponsiveContainer width="100%" height={350}>
+              <ResponsiveContainer width="100%" height={320}>
                 <LineChart data={trendChartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="term" tick={{ fontSize: 12 }} />
@@ -143,74 +148,32 @@ export default function AnalyticsPage() {
                   <Tooltip />
                   <Legend />
                   <Line type="monotone" dataKey="Overall" stroke="#1e40af" strokeWidth={3} dot={{ r: 5 }} />
-                  {allSubjects.map((subj, i) => (
-                    <Line
-                      key={subj}
-                      type="monotone"
-                      dataKey={subj}
-                      stroke={CHART_COLOURS[i % CHART_COLOURS.length]}
-                      strokeWidth={2}
-                      strokeDasharray="5 5"
-                      dot={{ r: 3 }}
-                    />
+                  {allSubjects.map((subject, index) => (
+                    <Line key={subject} type="monotone" dataKey={subject} stroke={CHART_COLOURS[index % CHART_COLOURS.length]} strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
             )}
           </div>
 
-          {/* Subject Comparison vs Class Average */}
-          <div className="bg-white rounded-xl border p-6">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">Your Score vs Class Average</h2>
+          <div className="min-w-0 max-w-full overflow-hidden rounded-xl border bg-white p-6">
+            <h2 className="mb-4 text-lg font-semibold text-gray-800">Score against the class</h2>
             {comparison.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No comparison data available yet.</p>
+              <p className="py-8 text-center text-gray-500">No released progress yet.</p>
             ) : (
-              <ResponsiveContainer width="100%" height={350}>
+              <ResponsiveContainer width="100%" height={320}>
                 <BarChart data={comparison} barGap={8}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="subject" tick={{ fontSize: 12 }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="myAverage" name="Your Average" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="classAverage" name="Class Average" fill="#9ca3af" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="myAverage" name="This pupil" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="classAverage" name="Class" fill="#9ca3af" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
           </div>
-
-          {/* Summary Cards */}
-          {trends.length > 0 && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {(() => {
-                const latest = trends[trends.length - 1];
-                const prev = trends.length > 1 ? trends[trends.length - 2] : null;
-                const diff = prev ? latest.overallAverage - prev.overallAverage : 0;
-                return (
-                  <>
-                    <div className="bg-white rounded-xl border p-5 text-center">
-                      <p className="text-sm text-gray-500 mb-1">Latest Average</p>
-                      <p className="text-3xl font-bold text-blue-700">{latest.overallAverage}%</p>
-                    </div>
-                    <div className="bg-white rounded-xl border p-5 text-center">
-                      <p className="text-sm text-gray-500 mb-1">Subjects Taken</p>
-                      <p className="text-3xl font-bold text-gray-900">{Object.keys(latest.subjectAverages).length}</p>
-                    </div>
-                    <div className="bg-white rounded-xl border p-5 text-center">
-                      <p className="text-sm text-gray-500 mb-1">Terms Recorded</p>
-                      <p className="text-3xl font-bold text-gray-900">{trends.length}</p>
-                    </div>
-                    <div className="bg-white rounded-xl border p-5 text-center">
-                      <p className="text-sm text-gray-500 mb-1">Change</p>
-                      <p className={`text-3xl font-bold ${diff >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {diff >= 0 ? '+' : ''}{diff.toFixed(1)}%
-                      </p>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-          )}
         </div>
       )}
     </div>

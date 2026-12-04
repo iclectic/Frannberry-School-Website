@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–15 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–16 are done.
 
 ## Done
 
@@ -122,3 +122,10 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 - A meeting belongs to one school. A teacher opens times in a school they teach.
 - A parent books a time only for their own child, and only with a teacher of that child’s class. A nursery child is booked from the pupil record.
 - A headteacher sees the meetings in their school. The office sees booked meetings across the trust.
+
+### Step 16. Released progress
+
+- A parent or pupil sees a score only after it is released. A draft stays with the school.
+- The class average shown to a family uses released scores. A teacher, the head of that school, and the office can also see a draft, and the page says the family has not seen it yet.
+- Nursery progress is the released observation, not a score chart. A nursery child is named from the pupil record.
+- A parent sees their own children. A pupil sees only themselves. A teacher sees their classes. A headteacher sees their school. The office sees every school.
