@@ -42,8 +42,15 @@ export class AssignmentsController {
     return this.assignmentsService.update(userId, id, dto);
   }
 
+  @Get()
+  @Roles(Role.TEACHER, Role.STUDENT, Role.PARENT, Role.HEAD, Role.ADMIN)
+  @ApiOperation({ summary: 'Assignments the signed-in user can see' })
+  async list(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.assignmentsService.listForViewer(userId, role);
+  }
+
   @Get('class/:classId')
-  @Roles(Role.TEACHER, Role.ADMIN)
+  @Roles(Role.TEACHER, Role.HEAD, Role.ADMIN)
   @ApiOperation({ summary: 'Get assignments for a class (teacher/admin)' })
   async getForClass(
     @CurrentUser('id') userId: string,
@@ -54,7 +61,7 @@ export class AssignmentsController {
   }
 
   @Get('student/:studentProfileId')
-  @Roles(Role.STUDENT, Role.PARENT, Role.ADMIN)
+  @Roles(Role.STUDENT, Role.PARENT, Role.HEAD, Role.ADMIN)
   @ApiOperation({ summary: 'Get assignments for a student' })
   async getForStudent(
     @CurrentUser('id') userId: string,
@@ -65,13 +72,14 @@ export class AssignmentsController {
   }
 
   @Get(':id/submissions')
-  @Roles(Role.TEACHER, Role.ADMIN)
-  @ApiOperation({ summary: 'Get assignment with all submissions (teacher)' })
+  @Roles(Role.TEACHER, Role.HEAD, Role.ADMIN)
+  @ApiOperation({ summary: 'Get assignment with all submissions' })
   async getOneWithSubmissions(
     @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
     @Param('id') id: string,
   ) {
-    return this.assignmentsService.getOneWithSubmissions(userId, id);
+    return this.assignmentsService.getOneWithSubmissions(userId, role, id);
   }
 
   @Post(':id/submit')

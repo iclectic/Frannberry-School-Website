@@ -477,6 +477,20 @@ async function main() {
     },
   });
 
+  await prisma.assignment.create({
+    data: {
+      title: 'Place value practice',
+      description: 'Show the value of each digit in a three-digit number.',
+      teacherId: primaryTeacherProfile.id,
+      classId: year3.id,
+      subjectId: maths.id,
+      termId: term2.id,
+      status: 'PUBLISHED',
+      dueDate: new Date('2026-03-20'),
+      maxScore: 20,
+    },
+  });
+
   console.log('✅ Sample assignments created');
 
   // ── Sample Submissions ──────────────────────────────────────────────────────

@@ -96,6 +96,7 @@ function GradePanel({ submission, maxScore, token, onDone }: { submission: any; 
 export default function PortalAssignmentsPage() {
   const { user, token } = useAuth();
   const [assignments, setAssignments] = useState<any[]>([]);
+  const [children, setChildren] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -106,8 +107,11 @@ export default function PortalAssignmentsPage() {
 
   function fetchAssignments() {
     apiFetch('/assignments', { token: token! })
-      .then((data) => setAssignments(Array.isArray(data) ? data : []))
-      .catch(() => setAssignments([]))
+      .then((data) => {
+        setChildren(data?.children ?? null);
+        setAssignments(Array.isArray(data?.assignments) ? data.assignments : []);
+      })
+      .catch(() => { setAssignments([]); setChildren(null); })
       .finally(() => setLoading(false));
   }
 
@@ -122,11 +126,22 @@ export default function PortalAssignmentsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>
-      ) : assignments.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-12">No assignments to display.</p>
       ) : (
-        <div className="space-y-4">
-          {assignments.map((a: any) => {
+        <div className="space-y-8">
+          {(children ?? [{ studentId: 'own', assignments }]).map((group: any) => (
+            <section key={group.studentId || 'own'}>
+              {group.firstName && (
+                <div className="mb-3">
+                  <h2 className="font-semibold text-gray-900 dark:text-gray-100">{group.firstName} {group.lastName}</h2>
+                  <p className="text-sm text-gray-500">{group.schoolName}{group.canSignIn ? '' : ' · Cannot sign in'}</p>
+                  {group.note && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{group.note}</p>}
+                </div>
+              )}
+              {(!group.assignments || group.assignments.length === 0) ? (
+                group.note ? null : <p className="py-6 text-center text-sm text-gray-500">No assignments to display.</p>
+              ) : (
+                <div className="space-y-4">
+          {group.assignments.map((a: any) => {
             const isExpanded = expandedId === a.id;
             const isPastDue = a.dueDate && new Date(a.dueDate) < new Date();
             const submission = a.submissions?.[0];
@@ -138,6 +153,7 @@ export default function PortalAssignmentsPage() {
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{a.title}</h2>
                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                       {a.subject?.name || '—'} &middot; {a.class?.name || '—'}
+                      {a.class?.school?.name ? ` · ${a.class.school.name}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
@@ -149,7 +165,7 @@ export default function PortalAssignmentsPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
                   {a.dueDate && (
                     <span className={isPastDue ? 'text-red-500 dark:text-red-400' : ''}>
-                      Due: {new Date(a.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      Due: {new Date(a.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}
                     </span>
                   )}
                   {a.maxScore && <span>Max Score: {a.maxScore}</span>}
@@ -165,7 +181,7 @@ export default function PortalAssignmentsPage() {
                     )}
 
                     {/* Student: show submission or submit form */}
-                    {user?.role === 'STUDENT' && (
+                    {(user?.role === 'STUDENT' || user?.role === 'PARENT') && (
                       <>
                         {submission ? (
                           <div className="rounded-lg bg-gray-50 dark:bg-gray-800 p-4">
@@ -185,18 +201,18 @@ export default function PortalAssignmentsPage() {
                                 <p className="text-sm text-gray-700 dark:text-gray-300">{submission.feedback}</p>
                               </div>
                             )}
-                            {submission.status !== 'GRADED' && (
+                            {user?.role === 'STUDENT' && submission.status !== 'GRADED' && (
                               <SubmitForm assignmentId={a.id} token={token!} onDone={fetchAssignments} />
                             )}
                           </div>
                         ) : (
-                          a.status === 'PUBLISHED' && <SubmitForm assignmentId={a.id} token={token!} onDone={fetchAssignments} />
+                          user?.role === 'STUDENT' && a.status === 'PUBLISHED' && <SubmitForm assignmentId={a.id} token={token!} onDone={fetchAssignments} />
                         )}
                       </>
                     )}
 
                     {/* Teacher: show all submissions with grading */}
-                    {user?.role === 'TEACHER' && a.submissions && a.submissions.length > 0 && (
+                    {['TEACHER', 'HEAD', 'ADMIN'].includes(user?.role || '') && a.submissions && a.submissions.length > 0 && (
                       <div>
                         <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Submissions ({a.submissions.length})</h3>
                         <div className="space-y-3">
@@ -205,7 +221,7 @@ export default function PortalAssignmentsPage() {
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                    {sub.student?.user?.firstName} {sub.student?.user?.lastName}
+                                    {sub.pupilName || `${sub.student?.firstName || sub.student?.user?.firstName || ''} ${sub.student?.lastName || sub.student?.user?.lastName || ''}`.trim()}
                                   </span>
                                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[sub.status] || ''}`}>{sub.status}</span>
                                 </div>
@@ -214,7 +230,7 @@ export default function PortalAssignmentsPage() {
                                 )}
                               </div>
                               {sub.content && <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap line-clamp-3">{sub.content}</p>}
-                              {sub.status !== 'GRADED' && (
+                              {user?.role === 'TEACHER' && sub.status !== 'GRADED' && (
                                 <GradePanel submission={sub} maxScore={a.maxScore} token={token!} onDone={fetchAssignments} />
                               )}
                               {sub.feedback && sub.status === 'GRADED' && (
@@ -230,6 +246,10 @@ export default function PortalAssignmentsPage() {
               </div>
             );
           })}
+                </div>
+              )}
+            </section>
+          ))}
         </div>
       )}
     </div>

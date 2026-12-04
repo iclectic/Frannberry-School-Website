@@ -87,7 +87,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **Reports** — `GET /api/v1/reports/trust` is the office admin’s report across Nursery, Primary, and Secondary. A headteacher does not receive it, and the office account is not a headteacher.
 - **Users** — Profile retrieval, role-specific data
 - **Admin** — User CRUD, class placement by school and key stage, terms, grading scales, invite codes
-- **Assignments** — Create, update, publish, submit, grade
+- **Assignments** — A Primary or Secondary class assignment. A pupil submits only their own class. Nursery work stays an observation. A headteacher sees their school (`GET /api/v1/assignments`).
 - **Results** — Scores stay hidden until a teacher or the headteacher of that school releases them. Nursery progress is an observation, not a score (`GET /api/v1/results/family`, `GET /api/v1/results/teaching`).
 - **Safeguarding and collection** — Notes stay with the school and are not shown to families. A parent names who may collect their child (`GET /api/v1/safeguarding/notes`, `GET /api/v1/collection/permissions`).
 - **Messaging** — Contact rules, thread purpose/school/child, unread counts, and the weekly message allowance in West Africa Time (`GET /api/v1/messaging/contacts`, `POST /api/v1/messaging/conversations`, `GET /api/v1/messaging/conversations/:id/allowance`)

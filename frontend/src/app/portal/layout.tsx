@@ -101,6 +101,7 @@ const navByRole: Record<string, { href: string; label: string }[]> = {
     { href: '/portal/timetable', label: 'Timetable' },
     { href: '/portal/results', label: 'Results' },
     { href: '/portal/fees', label: 'Fees' },
+    { href: '/portal/assignments', label: 'Assignments' },
     { href: '/portal/safeguarding', label: 'Safeguarding' },
     { href: '/portal/collection', label: 'Collection' },
     { href: '/portal/report-cards', label: 'Report Cards' },
