@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SchoolLogo from '@/components/SchoolLogo';
 
 export default function Footer() {
   return (
@@ -6,6 +7,7 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
+            <SchoolLogo className="mb-3 h-20 w-auto" />
             <h3 className="mb-3 text-lg font-bold text-white">Frannberry Schools</h3>
             <p className="text-sm leading-relaxed text-gray-400">
               One trust. Three schools: Nursery, Primary, and Secondary.

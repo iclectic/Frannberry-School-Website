@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SchoolsSection from '@/components/SchoolsSection';
+import SchoolLogo from '@/components/SchoolLogo';
 
 const features = [
   { title: 'Outstanding Teaching', desc: 'Our experienced and passionate teachers deliver engaging lessons that inspire curiosity and foster a love of learning.', icon: '📚' },
@@ -25,7 +26,8 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-800 via-brand-700 to-brand-900 text-white">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyem0wLTRWMjhIMjR2Mmgxem0tMiAwVjI4SDI2djJoOHoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
-        <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32 lg:px-8 lg:py-40">
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-28">
+          <SchoolLogo className="h-52 w-auto shrink-0 rounded-2xl bg-white p-3 shadow-lg sm:h-64" />
           <div className="max-w-2xl">
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
               Nurturing Excellence, Building Futures
