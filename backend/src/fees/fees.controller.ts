@@ -1,75 +1,75 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import { FeesService } from './fees.service';
+import { CreateFeeTemplateDto, GenerateInvoicesDto, RecordPaymentDto } from './dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @ApiTags('Fees')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('fees')
 export class FeesController {
   constructor(private feesService: FeesService) {}
 
-  // ── Templates ─────────────────────────────────────────────────────────────
-
   @Post('templates')
-  @Roles('ADMIN')
-  @UseGuards(RolesGuard)
-  createTemplate(@Body() body: any) {
+  @Roles(Role.ADMIN)
+  createTemplate(@Body() body: CreateFeeTemplateDto) {
     return this.feesService.createTemplate(body);
   }
 
   @Get('templates')
-  @Roles('ADMIN')
-  @UseGuards(RolesGuard)
-  getTemplates() {
-    return this.feesService.getTemplates();
+  @Roles(Role.ADMIN, Role.HEAD)
+  async getTemplates(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    const schoolId = role === Role.HEAD ? await this.feesService.headSchoolId(userId) : undefined;
+    if (role === Role.HEAD && !schoolId) return [];
+    return this.feesService.getTemplates(schoolId ?? undefined);
   }
 
-  // ── Invoices ──────────────────────────────────────────────────────────────
-
   @Post('invoices/generate')
-  @Roles('ADMIN')
-  @UseGuards(RolesGuard)
-  generateInvoices(@Body('feeTemplateId') feeTemplateId: string) {
-    return this.feesService.generateInvoices(feeTemplateId);
+  @Roles(Role.ADMIN)
+  generateInvoices(@Body() body: GenerateInvoicesDto) {
+    return this.feesService.generateInvoices(body.feeTemplateId);
   }
 
   @Get('invoices')
-  @Roles('ADMIN')
-  @UseGuards(RolesGuard)
-  getInvoices(
+  @Roles(Role.ADMIN, Role.HEAD)
+  async getInvoices(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.feesService.getInvoices({ studentId, status });
+    const schoolId = role === Role.HEAD ? await this.feesService.headSchoolId(userId) : undefined;
+    if (role === Role.HEAD && !schoolId) return [];
+    return this.feesService.getInvoices({ studentId, status, schoolId: schoolId ?? undefined });
   }
 
   @Get('invoices/:id')
-  getInvoiceById(@Param('id') id: string) {
-    return this.feesService.getInvoiceById(id);
+  getInvoiceById(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Param('id') id: string,
+  ) {
+    return this.feesService.getInvoiceById(userId, role, id);
   }
 
   @Get('my')
-  getMy(@CurrentUser() user: any) {
-    return this.feesService.getMyFees(user.id, user.role);
+  @Roles(Role.PARENT, Role.STUDENT)
+  getMy(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.feesService.getMyFees(userId, role);
   }
 
-  // ── Payments ──────────────────────────────────────────────────────────────
-
   @Post('payments')
-  @Roles('ADMIN')
-  @UseGuards(RolesGuard)
-  recordPayment(@CurrentUser() user: any, @Body() body: any) {
-    return this.feesService.recordPayment(user.id, body);
+  @Roles(Role.ADMIN)
+  recordPayment(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() body: RecordPaymentDto,
+  ) {
+    return this.feesService.recordPayment(userId, role, body);
   }
 }
