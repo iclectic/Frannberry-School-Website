@@ -65,16 +65,16 @@ export default function CsvImportPage() {
               <tr><td className="px-3 py-2 font-mono text-xs">firstname</td><td className="px-3 py-2 text-green-600">Yes</td><td className="px-3 py-2 text-gray-600 dark:text-gray-400">First name</td></tr>
               <tr><td className="px-3 py-2 font-mono text-xs">lastname</td><td className="px-3 py-2 text-green-600">Yes</td><td className="px-3 py-2 text-gray-600 dark:text-gray-400">Last name</td></tr>
               <tr><td className="px-3 py-2 font-mono text-xs">role</td><td className="px-3 py-2 text-green-600">Yes</td><td className="px-3 py-2 text-gray-600 dark:text-gray-400">STUDENT, TEACHER, PARENT, or STAFF</td></tr>
-              <tr><td className="px-3 py-2 font-mono text-xs">password</td><td className="px-3 py-2 text-gray-400">No</td><td className="px-3 py-2 text-gray-600 dark:text-gray-400">Defaults to Welcome123!</td></tr>
+              <tr><td className="px-3 py-2 font-mono text-xs">password</td><td className="px-3 py-2 text-gray-400">No</td><td className="px-3 py-2 text-gray-600 dark:text-gray-400">Optional</td></tr>
             </tbody>
           </table>
         </div>
         <div className="mt-4 bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
           <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Example:</p>
           <pre className="text-xs text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap">email,firstname,lastname,role,password
-john.doe@school.com,John,Doe,STUDENT,MyPass123!
-jane.smith@school.com,Jane,Smith,TEACHER,
-mike.brown@example.com,Mike,Brown,PARENT,</pre>
+ada@school.com,Ada,Okeke,STUDENT,
+jane@school.com,Jane,Adeyemi,TEACHER,
+mike@example.com,Mike,Brown,PARENT,</pre>
         </div>
       </div>
 

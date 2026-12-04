@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { useAuth } from '@/lib/auth-context';
 import { apiFetch } from '@/lib/api';
 
@@ -11,7 +12,7 @@ export default function MfaSettingsPage() {
   const mandatory = MANDATORY.has(user?.role || '');
   const [step, setStep] = useState<'idle' | 'setup' | 'done' | 'enabled'>(user?.mfaSetupRequired ? 'idle' : 'idle');
   const [secret, setSecret] = useState('');
-  const [otpAuthUrl, setOtpAuthUrl] = useState('');
+  const [qrSrc, setQrSrc] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -32,7 +33,8 @@ export default function MfaSettingsPage() {
     try {
       const data = await apiFetch('/auth/mfa/enable', { token: token!, method: 'POST' });
       setSecret(data.secret);
-      setOtpAuthUrl(data.otpAuthUrl);
+      const qr = await QRCode.toDataURL(data.otpAuthUrl, { width: 200, margin: 1 });
+      setQrSrc(qr);
       setStep('setup');
     } catch (err: any) {
       setError(err.message || 'Failed to initiate MFA setup');
@@ -66,7 +68,7 @@ export default function MfaSettingsPage() {
       await apiFetch('/auth/mfa/disable', { token: token!, method: 'POST' });
       setStep('idle');
       setSecret('');
-      setOtpAuthUrl('');
+      setQrSrc('');
       setBackupCodes([]);
     } catch (err: any) {
       setError(err.message || 'Failed to disable MFA');
@@ -109,13 +111,15 @@ export default function MfaSettingsPage() {
         <div className="rounded-xl border bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <h2 className="mb-4 font-semibold text-gray-800 dark:text-gray-200">Step 1: Scan QR Code</h2>
           <div className="mb-4 flex justify-center">
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(otpAuthUrl)}`}
-              alt="MFA QR Code"
-              className="rounded-lg border dark:border-gray-700"
-              width={200}
-              height={200}
-            />
+            {qrSrc.startsWith('data:image/') && (
+              <img
+                src={qrSrc}
+                alt="Authenticator QR code"
+                className="rounded-lg border dark:border-gray-700"
+                width={200}
+                height={200}
+              />
+            )}
           </div>
           <div className="mb-6 rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
             <p className="mb-1 text-xs font-medium text-gray-500">Secret key (manual entry)</p>

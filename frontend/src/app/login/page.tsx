@@ -118,20 +118,6 @@ export default function LoginPage() {
               </p>
             </div>
           </div>
-
-          {/* Demo credentials */}
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <p className="mb-2 text-xs font-semibold uppercase text-amber-700">Demo Credentials</p>
-            <div className="grid gap-1 text-xs text-amber-800">
-              <p><strong>Admin:</strong> admin@frannberry.school / Admin123! (authenticator required)</p>
-              <p><strong>Head:</strong> helen.green@frannberry.school / Head123!</p>
-              <p><strong>Teacher:</strong> j.williams@frannberry.school / Teacher123!</p>
-              <p><strong>Pupil:</strong> oliver.smith@frannberry.school / Student123!</p>
-              <p><strong>Parent:</strong> david.smith@example.com / Parent123!</p>
-              <p><strong>Staff:</strong> r.okonkwo@frannberry.school / Staff123!</p>
-              <p>Nursery children, including Poppy Smith, cannot sign in.</p>
-            </div>
-          </div>
         </div>
       </div>
     </>
