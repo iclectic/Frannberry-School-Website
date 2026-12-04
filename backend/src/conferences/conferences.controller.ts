@@ -5,7 +5,6 @@ import {
   Patch,
   Body,
   Param,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
@@ -28,18 +27,16 @@ export class ConferencesController {
   @ApiOperation({ summary: 'Create available conference slots (teacher)' })
   async createSlots(
     @CurrentUser('id') userId: string,
-    @Body() body: { date: string; slots: { startTime: string; endTime: string }[]; location?: string; meetingUrl?: string },
+    @Body() body: { date: string; slots: { startTime: string; endTime: string }[]; location?: string; meetingUrl?: string; schoolId?: string },
   ) {
     return this.conferencesService.createSlots(userId, body);
   }
 
   @Get('available')
-  @ApiOperation({ summary: 'Get available conference slots' })
-  async getAvailable(
-    @Query('teacherId') teacherId?: string,
-    @Query('from') fromDate?: string,
-  ) {
-    return this.conferencesService.getAvailableSlots(teacherId, fromDate);
+  @Roles(Role.PARENT)
+  @ApiOperation({ summary: 'Meeting times a parent can book for their own children' })
+  async getAvailable(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.conferencesService.getAvailableSlots(userId, role);
   }
 
   @Post(':slotId/book')
@@ -54,7 +51,7 @@ export class ConferencesController {
   }
 
   @Patch(':slotId/cancel')
-  @Roles(Role.TEACHER, Role.PARENT, Role.ADMIN)
+  @Roles(Role.TEACHER, Role.PARENT, Role.HEAD, Role.ADMIN)
   @ApiOperation({ summary: 'Cancel a conference slot or booking' })
   async cancel(
     @CurrentUser('id') userId: string,
@@ -65,7 +62,7 @@ export class ConferencesController {
   }
 
   @Get('my')
-  @Roles(Role.TEACHER, Role.PARENT, Role.ADMIN)
+  @Roles(Role.TEACHER, Role.PARENT, Role.HEAD, Role.ADMIN)
   @ApiOperation({ summary: 'Get my conferences' })
   async getMy(
     @CurrentUser('id') userId: string,
