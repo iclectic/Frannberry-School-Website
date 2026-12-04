@@ -9,6 +9,10 @@ import { UsersService } from '../users/users.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateAssignmentDto, UpdateAssignmentDto, SubmitAssignmentDto, GradeSubmissionDto } from './dto/assignment.dto';
 import { Role } from '@prisma/client';
+import { assignmentSchoolError, classAssignmentError, submitError } from './work';
+import { pupilName } from '../common/pupil-name';
+import { pupilCanLogin } from '../school/phase-rules';
+import { compareSchoolPhase } from '../fees/bill';
 
 @Injectable()
 export class AssignmentsService {
@@ -25,6 +29,14 @@ export class AssignmentsService {
 
     const ownsClass = await this.users.verifyTeacherOwnsClass(userId, dto.classId, dto.subjectId);
     if (!ownsClass) throw new ForbiddenException('You are not assigned to this class/subject');
+
+    const schoolClass = await this.prisma.class.findUnique({
+      where: { id: dto.classId },
+      include: { school: true },
+    });
+    if (!schoolClass) throw new NotFoundException('Class not found');
+    const schoolError = assignmentSchoolError(schoolClass.school.phase);
+    if (schoolError) throw new BadRequestException(schoolError);
 
     const assignment = await this.prisma.assignment.create({
       data: {
@@ -89,16 +101,24 @@ export class AssignmentsService {
 
   // ── Student submits work ────────────────────────────────────────────────────
   async submitWork(userId: string, assignmentId: string, dto: SubmitAssignmentDto) {
-    const studentProfileId = await this.users.getStudentProfileId(userId);
-    if (!studentProfileId) throw new ForbiddenException('Student profile not found');
+    const pupil = await this.prisma.studentProfile.findUnique({
+      where: { userId },
+      include: { school: true },
+    });
+    if (!pupil) throw new ForbiddenException('Student profile not found');
 
     const assignment = await this.prisma.assignment.findUnique({
       where: { id: assignmentId },
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
-    if (assignment.status !== 'PUBLISHED') {
-      throw new BadRequestException('This assignment is not accepting submissions');
-    }
+    const refused = submitError({
+      pupilPhase: pupil.school?.phase ?? '',
+      pupilClassId: pupil.classId,
+      assignmentClassId: assignment.classId,
+      status: assignment.status,
+    });
+    if (refused) throw new BadRequestException(refused);
+    const studentProfileId = pupil.id;
 
     const isLate = new Date() > assignment.dueDate;
 
@@ -172,10 +192,14 @@ export class AssignmentsService {
 
   // ── Get assignments for a class (teacher view) ──────────────────────────────
   async getForClass(userId: string, classId: string, role: Role) {
-    if (role === Role.TEACHER) {
-      const ownsClass = await this.users.verifyTeacherOwnsClass(userId, classId);
-      if (!ownsClass) throw new ForbiddenException('Not assigned to this class');
-    }
+    const schoolClass = await this.prisma.class.findUnique({ where: { id: classId } });
+    if (!schoolClass) throw new NotFoundException('Class not found');
+    const teachesClass = role === Role.TEACHER ? await this.users.verifyTeacherOwnsClass(userId, classId) : false;
+    const head = role === Role.HEAD
+      ? await this.prisma.headProfile.findUnique({ where: { userId } })
+      : null;
+    const refused = classAssignmentError(role, teachesClass, head?.schoolId === schoolClass.schoolId);
+    if (refused) throw new ForbiddenException(refused);
 
     return this.prisma.assignment.findMany({
       where: { classId },
@@ -196,6 +220,12 @@ export class AssignmentsService {
     } else if (role === Role.PARENT) {
       const isParent = await this.users.verifyParentOwnsStudent(userId, studentProfileId);
       if (!isParent) throw new ForbiddenException('Access denied');
+    } else if (role === Role.HEAD) {
+      const head = await this.prisma.headProfile.findUnique({ where: { userId } });
+      const pupil = await this.prisma.studentProfile.findUnique({ where: { id: studentProfileId } });
+      if (!head || !pupil || pupil.schoolId !== head.schoolId) {
+        throw new ForbiddenException('This pupil is not in your school.');
+      }
     }
 
     const student = await this.prisma.studentProfile.findUnique({
@@ -217,7 +247,7 @@ export class AssignmentsService {
   }
 
   // ── Get single assignment with submissions (teacher) ────────────────────────
-  async getOneWithSubmissions(userId: string, assignmentId: string) {
+  async getOneWithSubmissions(userId: string, role: Role, assignmentId: string) {
     const assignment = await this.prisma.assignment.findUnique({
       where: { id: assignmentId },
       include: {
@@ -235,11 +265,146 @@ export class AssignmentsService {
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
 
+    if (role === Role.ADMIN) return this.withPupilNames(assignment);
+    if (role === Role.HEAD) {
+      const head = await this.prisma.headProfile.findUnique({ where: { userId } });
+      if (head && assignment.class.schoolId === head.schoolId) return this.withPupilNames(assignment);
+      throw new ForbiddenException('This class is not in your school.');
+    }
     const teacherProfileId = await this.users.getTeacherProfileId(userId);
     if (assignment.teacherId !== teacherProfileId) {
       throw new ForbiddenException('Access denied');
     }
 
-    return assignment;
+    return this.withPupilNames(assignment);
+  }
+
+  async listForViewer(userId: string, role: Role) {
+    if (role === Role.PARENT) return { assignments: [], children: await this.parentGroups(userId) };
+    if (role === Role.STUDENT) return { assignments: await this.ownClassAssignments(userId), children: null };
+    if (role === Role.TEACHER) return { assignments: await this.taughtAssignments(userId), children: null };
+    if (role === Role.HEAD) {
+      const head = await this.prisma.headProfile.findUnique({ where: { userId } });
+      if (!head) return { assignments: [], children: null };
+      const rows = await this.prisma.assignment.findMany({
+        where: { class: { schoolId: head.schoolId } },
+        include: this.readerInclude(),
+        orderBy: { dueDate: 'desc' },
+      });
+      return { assignments: rows.map((row) => this.withPupilNames(row)), children: null };
+    }
+    if (role === Role.ADMIN) {
+      const rows = await this.prisma.assignment.findMany({
+        include: this.readerInclude(),
+        orderBy: { dueDate: 'desc' },
+      });
+      return { assignments: rows.map((row) => this.withPupilNames(row)), children: null };
+    }
+    return { assignments: [], children: null };
+  }
+
+  private readerInclude() {
+    return {
+      subject: true,
+      class: { include: { school: { select: { name: true, phase: true } } } },
+      teacher: { include: { user: { select: { firstName: true, lastName: true } } } },
+      submissions: {
+        include: { student: { include: { user: { select: { firstName: true, lastName: true } } } } },
+      },
+      _count: { select: { submissions: true } },
+    };
+  }
+
+  private withPupilNames<T extends { submissions?: { student: Parameters<typeof pupilName>[0] }[] }>(assignment: T) {
+    return {
+      ...assignment,
+      submissions: (assignment.submissions ?? []).map((submission) => ({
+        ...submission,
+        pupilName: `${pupilName(submission.student).firstName} ${pupilName(submission.student).lastName}`.trim(),
+      })),
+    };
+  }
+
+  private async taughtAssignments(userId: string) {
+    const teacher = await this.prisma.teacherProfile.findUnique({
+      where: { userId },
+      include: { classSubjects: { select: { classId: true } } },
+    });
+    if (!teacher) return [];
+    const classIds = [...new Set(teacher.classSubjects.map((row) => row.classId))];
+    const rows = await this.prisma.assignment.findMany({
+      where: { classId: { in: classIds } },
+      include: this.readerInclude(),
+      orderBy: { dueDate: 'desc' },
+    });
+    return rows.map((row) => this.withPupilNames(row));
+  }
+
+  private async ownClassAssignments(userId: string) {
+    const pupil = await this.prisma.studentProfile.findUnique({
+      where: { userId },
+      include: { school: true },
+    });
+    if (!pupil?.classId || pupil.school?.phase === 'NURSERY') return [];
+    const rows = await this.prisma.assignment.findMany({
+      where: { classId: pupil.classId, status: 'PUBLISHED' },
+      include: {
+        subject: true,
+        class: { include: { school: { select: { name: true, phase: true } } } },
+        teacher: { include: { user: { select: { firstName: true, lastName: true } } } },
+        submissions: { where: { studentId: pupil.id } },
+      },
+      orderBy: { dueDate: 'desc' },
+    });
+    return rows;
+  }
+
+  private async parentGroups(userId: string) {
+    const parent = await this.prisma.parentProfile.findUnique({
+      where: { userId },
+      include: {
+        childLinks: {
+          include: {
+            student: {
+              include: {
+                user: { select: { firstName: true, lastName: true } },
+                school: { select: { name: true, phase: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!parent) return [];
+    const groups = [];
+    for (const link of parent.childLinks) {
+      const pupil = link.student;
+      const name = pupilName(pupil);
+      const phase = pupil.school?.phase ?? '';
+      const nursery = phase === 'NURSERY';
+      const assignments = nursery || !pupil.classId
+        ? []
+        : await this.prisma.assignment.findMany({
+            where: { classId: pupil.classId, status: 'PUBLISHED' },
+            include: {
+              subject: true,
+              class: { include: { school: { select: { name: true, phase: true } } } },
+              teacher: { include: { user: { select: { firstName: true, lastName: true } } } },
+              submissions: { where: { studentId: pupil.id } },
+            },
+            orderBy: { dueDate: 'desc' },
+          });
+      groups.push({
+        studentId: pupil.id,
+        firstName: name.firstName,
+        lastName: name.lastName,
+        schoolName: pupil.school?.name ?? '',
+        phase,
+        canSignIn: pupilCanLogin(phase),
+        note: nursery ? 'Nursery work is an observation, not an assignment.' : null,
+        assignments,
+      });
+    }
+    return groups.sort((a, b) => compareSchoolPhase(a.phase, b.phase));
   }
 }
