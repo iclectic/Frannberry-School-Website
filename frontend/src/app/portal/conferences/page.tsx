@@ -4,6 +4,13 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { apiFetch } from '@/lib/api';
 
+interface Pupil {
+  id: string;
+  firstName: string;
+  lastName: string;
+  canSignIn?: boolean;
+}
+
 interface Slot {
   id: string;
   date: string;
@@ -13,9 +20,11 @@ interface Slot {
   meetingUrl?: string;
   status: string;
   notes?: string;
+  school?: { name: string };
   teacher?: { user: { firstName: string; lastName: string; email: string } };
   parent?: { user: { firstName: string; lastName: string; email: string } };
-  student?: { user: { firstName: string; lastName: string } };
+  pupil?: Pupil | null;
+  children?: Pupil[];
 }
 
 const STATUS_COLOURS: Record<string, string> = {
@@ -39,6 +48,7 @@ export default function ConferencesPage() {
   const [meetingUrl, setMeetingUrl] = useState('');
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState('');
+  const [childChoice, setChildChoice] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!token) return;
@@ -87,15 +97,14 @@ export default function ConferencesPage() {
     setCreating(false);
   }
 
-  async function handleBook(slotId: string) {
-    const studentId = prompt('Enter the student profile ID for this conference:');
+  async function handleBook(slot: Slot) {
+    const studentId = childChoice[slot.id] || slot.children?.[0]?.id;
     if (!studentId) return;
-    const notes = prompt('Any notes? (optional)') || '';
     try {
-      await apiFetch(`/conferences/${slotId}/book`, {
+      await apiFetch(`/conferences/${slot.id}/book`, {
         token: token!,
         method: 'POST',
-        body: JSON.stringify({ studentId, notes }),
+        body: JSON.stringify({ studentId }),
       });
       fetchData();
     } catch (err: any) {
@@ -118,7 +127,7 @@ export default function ConferencesPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
-        {user.role === 'TEACHER' ? 'My Conference Slots' : user.role === 'PARENT' ? 'Parent-Teacher Conferences' : 'All Conferences'}
+        Meetings
       </h1>
 
       {/* Teacher: create slot form */}
@@ -164,10 +173,19 @@ export default function ConferencesPage() {
             {availableSlots.map((s) => (
               <div key={s.id} className="bg-white dark:bg-gray-900 rounded-xl border dark:border-gray-700 p-4">
                 <p className="font-medium text-gray-900 dark:text-gray-100">{s.teacher?.user.firstName} {s.teacher?.user.lastName}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">{new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-300">{s.startTime} – {s.endTime}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{s.school?.name}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">{s.startTime} – {s.endTime} West Africa Time</p>
                 {s.location && <p className="text-xs text-gray-400 mt-1">{s.location}</p>}
-                <button onClick={() => handleBook(s.id)} className="mt-3 px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700">
+                {s.children && s.children.length > 1 && (
+                  <select className="mt-2 w-full rounded-lg border px-2 py-1 text-sm" value={childChoice[s.id] || s.children[0].id} onChange={(e) => setChildChoice({ ...childChoice, [s.id]: e.target.value })}>
+                    {s.children.map((child) => <option key={child.id} value={child.id}>{child.firstName} {child.lastName}</option>)}
+                  </select>
+                )}
+                {s.children && s.children.length === 1 && (
+                  <p className="mt-2 text-sm text-gray-700 dark:text-gray-200">For {s.children[0].firstName} {s.children[0].lastName}{s.children[0].canSignIn ? '' : ' · Cannot sign in'}</p>
+                )}
+                <button onClick={() => handleBook(s)} className="mt-3 px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700">
                   Book
                 </button>
               </div>
@@ -201,12 +219,12 @@ export default function ConferencesPage() {
               <tbody className="divide-y dark:divide-gray-700">
                 {mySlots.map((s) => (
                   <tr key={s.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })}</td>
                     <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{s.startTime} – {s.endTime}</td>
                     <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
                       {user.role === 'TEACHER' ? (s.parent ? `${s.parent.user.firstName} ${s.parent.user.lastName}` : '—') : (s.teacher ? `${s.teacher.user.firstName} ${s.teacher.user.lastName}` : '—')}
                     </td>
-                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{s.student ? `${s.student.user.firstName} ${s.student.user.lastName}` : '—'}</td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{s.pupil ? `${s.pupil.firstName} ${s.pupil.lastName}` : '—'}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLOURS[s.status] || ''}`}>{s.status}</span>
                     </td>

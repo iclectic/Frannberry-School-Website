@@ -395,6 +395,7 @@ model School {
   announcements Announcement[]
   admissionApplications AdmissionApplication[]
   feeTemplates FeeTemplate[]
+  conferenceSlots ConferenceSlot[]
 
   @@map("schools")
 }
@@ -983,6 +984,8 @@ model ConferenceSlot {
   id          String           @id @default(uuid())
   teacherId   String           @map("teacher_id")
   teacher     TeacherProfile   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  schoolId    String           @map("school_id")
+  school      School           @relation(fields: [schoolId], references: [id])
   date        DateTime         @db.Date
   startTime   String           @map("start_time")
   endTime     String           @map("end_time")
@@ -999,6 +1002,7 @@ model ConferenceSlot {
 
   @@index([teacherId, date])
   @@index([parentId])
+  @@index([schoolId])
   @@map("conference_slots")
 }
 

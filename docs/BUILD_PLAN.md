@@ -1,6 +1,6 @@
 # Frannberry Schools build plan
 
-Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–14 are done.
+Frannberry is one trust with three schools: Nursery, Primary, and Secondary. This plan records the work in the order it is being built. Steps 1–15 are done.
 
 ## Done
 
@@ -116,3 +116,9 @@ Frannberry is one trust with three schools: Nursery, Primary, and Secondary. Thi
 - An assignment belongs to a Primary or Secondary class. Nursery work stays an observation, so a nursery class cannot take an assignment.
 - A pupil submits only a published assignment for their own class. A parent sees each child’s published work, and a nursery child is named from the pupil record.
 - A teacher sees the classes they teach. A headteacher sees their school. The office sees every school. Grading stays with the teacher who set the work.
+
+### Step 15. Parent meetings
+
+- A meeting belongs to one school. A teacher opens times in a school they teach.
+- A parent books a time only for their own child, and only with a teacher of that child’s class. A nursery child is booked from the pupil record.
+- A headteacher sees the meetings in their school. The office sees booked meetings across the trust.

@@ -118,7 +118,8 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **/portal/announcements** — View all announcements
 - **/portal/messages** — Real-time messaging with conversation list
 - **/portal/fees** — School fees in naira. A parent sees one group per child. The office records a payment.
-- **/portal/assignments** — View/manage assignments (Teacher & Student)
+- **/portal/assignments** — Assignments for a pupil’s own class. Nursery work stays an observation.
+- **/portal/conferences** — Parent meetings in the child’s school, including a nursery child who cannot sign in.
 - **/portal/results** — Released scores for families. Staff see drafts and can release them. Nursery progress is an observation.
 - **/portal/safeguarding** — School notes. Families do not see this page.
 - **/portal/collection** — Adults a parent has named to collect a child. The child’s school can read the list.

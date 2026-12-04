@@ -22,6 +22,7 @@ async function main() {
   await prisma.message.deleteMany();
   await prisma.conversationParticipant.deleteMany();
   await prisma.conversation.deleteMany();
+  await prisma.conferenceSlot.deleteMany();
   await prisma.submission.deleteMany();
   await prisma.assignment.deleteMany();
   await prisma.collectionPermission.deleteMany();
@@ -849,6 +850,15 @@ async function main() {
   });
 
   console.log('✅ School events created');
+
+  await prisma.conferenceSlot.createMany({
+    data: [
+      { teacherId: nurseryTeacherProfile.id, schoolId: nursery.id, date: new Date('2026-12-10'), startTime: '15:00', endTime: '15:15', location: 'Nursery office' },
+      { teacherId: primaryTeacherProfile.id, schoolId: primary.id, date: new Date('2026-12-10'), startTime: '15:00', endTime: '15:15', location: 'Primary office' },
+      { teacherId: teacherProfile1.id, schoolId: secondary.id, date: new Date('2026-12-10'), startTime: '15:00', endTime: '15:15', location: 'Secondary office' },
+    ],
+  });
+  console.log('✅ Meeting times created');
 
   // ── Fee Templates & Invoices ───────────────────────────────────────────────
   const nurseryFee = await prisma.feeTemplate.create({
