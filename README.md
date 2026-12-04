@@ -97,6 +97,7 @@ Heads, office admins, and teachers must confirm an authenticator before the rest
 - **Audit** — Each audit row is chained to the hash before it. `GET /api/v1/admin/audit-logs/verify` tells the office whether the chain is intact.
 - **Pupil export** — `GET /api/v1/reports/export/pupils` includes nursery children who cannot sign in.
 - **Search** — `GET /api/v1/search?q=` finds a pupil from the pupil record, including a nursery child who cannot sign in, and only inside the viewer’s school or children.
+- **Progress** — `GET /api/v1/analytics/student/:studentId` shows released scores to a family. Nursery progress is an observation. A headteacher sees their school, including drafts.
 - **Fees** — A fee belongs to one school and is charged in naira. A parent sees each child, including a nursery child. A headteacher sees their school. The office records payments (`GET /api/v1/fees/my`, `GET /api/v1/fees/invoices`).
 
 ## Frontend Pages

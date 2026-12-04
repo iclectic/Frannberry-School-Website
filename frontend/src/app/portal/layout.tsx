@@ -102,6 +102,7 @@ const navByRole: Record<string, { href: string; label: string }[]> = {
     { href: '/portal/results', label: 'Results' },
     { href: '/portal/fees', label: 'Fees' },
     { href: '/portal/assignments', label: 'Assignments' },
+    { href: '/portal/analytics', label: 'Analytics' },
     { href: '/portal/conferences', label: 'Meetings' },
     { href: '/portal/safeguarding', label: 'Safeguarding' },
     { href: '/portal/collection', label: 'Collection' },
@@ -218,7 +219,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           ))}
         </nav>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>

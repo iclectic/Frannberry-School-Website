@@ -1,63 +1,38 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import { AnalyticsService } from './analytics.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @ApiTags('Analytics')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('analytics')
 export class AnalyticsController {
   constructor(private analyticsService: AnalyticsService) {}
 
-  @Get('student/:studentId/trends')
-  getStudentTrends(@Param('studentId') studentId: string) {
-    return this.analyticsService.getStudentTrends(studentId);
+  @Get('pupils')
+  @Roles(Role.PARENT, Role.STUDENT, Role.TEACHER, Role.HEAD, Role.ADMIN)
+  pupils(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.analyticsService.pupilsForViewer(userId, role);
   }
 
-  @Get('class/:classId/averages')
-  getClassAverages(
-    @Param('classId') classId: string,
-    @Query('termId') termId?: string,
-  ) {
-    return this.analyticsService.getClassAverages(classId, termId);
+  @Get('my')
+  @Roles(Role.STUDENT)
+  my(@CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    return this.analyticsService.myProgress(userId, role);
   }
 
-  @Get('student/:studentId/comparison')
-  getSubjectComparison(
+  @Get('student/:studentId')
+  @Roles(Role.PARENT, Role.STUDENT, Role.TEACHER, Role.HEAD, Role.ADMIN)
+  student(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
     @Param('studentId') studentId: string,
-    @Query('termId') termId?: string,
   ) {
-    return this.analyticsService.getSubjectComparison(studentId, termId);
-  }
-
-  @Get('my/trends')
-  async getMyTrends(@CurrentUser() user: any) {
-    const student = await this.analyticsService['prisma'].studentProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    });
-    if (!student) return [];
-    return this.analyticsService.getStudentTrends(student.id);
-  }
-
-  @Get('my/comparison')
-  async getMyComparison(
-    @CurrentUser() user: any,
-    @Query('termId') termId?: string,
-  ) {
-    const student = await this.analyticsService['prisma'].studentProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    });
-    if (!student) return [];
-    return this.analyticsService.getSubjectComparison(student.id, termId);
+    return this.analyticsService.progressFor(userId, role, studentId);
   }
 }
