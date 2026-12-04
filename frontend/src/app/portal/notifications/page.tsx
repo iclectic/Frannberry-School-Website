@@ -5,6 +5,11 @@ import { useAuth } from '@/lib/auth-context';
 import { apiFetch } from '@/lib/api';
 import Link from 'next/link';
 
+function detailsHref(value?: string) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return null;
+  return value;
+}
+
 export default function PortalNotificationsPage() {
   const { token } = useAuth();
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -102,8 +107,8 @@ export default function PortalNotificationsPage() {
                 </div>
                 <p className="mt-0.5 text-sm text-gray-500">{n.body}</p>
                 <div className="mt-2 flex items-center gap-3">
-                  {n.link && (
-                    <Link href={n.link} className="text-xs font-medium text-brand-700 hover:text-brand-800">
+                  {detailsHref(n.link) && (
+                    <Link href={detailsHref(n.link)!} className="text-xs font-medium text-brand-700 hover:text-brand-800">
                       View details →
                     </Link>
                   )}

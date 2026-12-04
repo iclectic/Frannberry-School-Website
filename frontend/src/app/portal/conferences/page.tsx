@@ -27,6 +27,17 @@ interface Slot {
   children?: Pupil[];
 }
 
+function meetingHref(value?: string) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 const STATUS_COLOURS: Record<string, string> = {
   AVAILABLE: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
   BOOKED: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
@@ -229,7 +240,7 @@ export default function ConferencesPage() {
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLOURS[s.status] || ''}`}>{s.status}</span>
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
-                      {s.meetingUrl ? <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">Join</a> : (s.location || '—')}
+                      {meetingHref(s.meetingUrl) ? <a href={meetingHref(s.meetingUrl)!} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">Join</a> : (s.location || '—')}
                     </td>
                     <td className="px-4 py-3">
                       {(s.status === 'AVAILABLE' || s.status === 'BOOKED') && (
