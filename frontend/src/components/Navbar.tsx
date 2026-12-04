@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useTheme } from '@/lib/theme-context';
+import SchoolLogo from '@/components/SchoolLogo';
 
 const publicLinks = [
   { href: '/', label: 'Home' },
@@ -28,7 +29,7 @@ export default function Navbar() {
     <nav className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur dark:border-gray-700 dark:bg-gray-900/95" role="navigation" aria-label="Main navigation">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2 text-xl font-bold text-brand-800 dark:text-brand-200">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 text-sm font-bold text-white">FS</span>
+          <SchoolLogo decorative className="h-12 w-auto" />
           Frannberry Schools
         </Link>
 

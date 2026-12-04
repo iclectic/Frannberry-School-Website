@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import Navbar from '@/components/Navbar';
+import SchoolLogo from '@/components/SchoolLogo';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -43,7 +44,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           <div className="card">
             <div className="mb-6 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-700 text-lg font-bold text-white">FS</div>
+              <SchoolLogo className="mx-auto mb-3 h-24 w-auto" />
               <h1 className="text-2xl font-bold text-gray-900">Sign in to your account</h1>
               <p className="mt-1 text-sm text-gray-500">Welcome back to Frannberry School</p>
             </div>
